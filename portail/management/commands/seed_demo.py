@@ -4,9 +4,11 @@
     python manage.py seed_demo --reset  # efface tout et recommence (avant une démo)
 """
 
+import os
 from datetime import time, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -81,8 +83,15 @@ class Command(BaseCommand):
         cmd(ecole, Formule.objects.get(nom="Repas collectivité"), "Repas de midi, semaine 2",
             "collectivite", 12, 180, "École communale des Tilleuls (fictif)")
 
-        User = get_user_model()
-        if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "admin@example.org", "admin-demo")
+        # En ligne (DEBUG=0), le mot de passe admin vient de DJANGO_ADMIN_PASSWORD, jamais d'une valeur connue.
+        mdp = os.environ.get("DJANGO_ADMIN_PASSWORD") or ("admin-demo" if settings.DEBUG else None)
+        if mdp:
+            admin, _ = get_user_model().objects.get_or_create(
+                username="admin", defaults={"email": "admin@example.org", "is_staff": True, "is_superuser": True})
+            admin.set_password(mdp)
+            admin.save()
+        else:
+            self.stdout.write(self.style.WARNING("DJANGO_ADMIN_PASSWORD absent : pas de compte admin créé."))
         self.stdout.write(self.style.SUCCESS(
-            f"Scénario chargé : {mariage.reference} (120 convives, J-9). Admin : admin / admin-demo"))
+            f"Scénario chargé : {mariage.reference} (120 convives, J-9)."
+            + (" Admin : admin / admin-demo" if mdp == "admin-demo" else "")))

@@ -98,4 +98,6 @@ ODOO_USER = os.environ.get("ODOO_USER", "admin")
 ODOO_API_KEY = os.environ.get("ODOO_API_KEY", "")
 
 # Adresse publique utilisée pour fabriquer les liens envoyés aux externes et aux clients.
-PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000")
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL") or (
+    "https://" + os.environ["RENDER_EXTERNAL_HOSTNAME"] if os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+    else "http://localhost:8000")
