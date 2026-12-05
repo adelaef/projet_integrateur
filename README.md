@@ -6,6 +6,8 @@ des **modules OCA** comblent les manques ; **Shyfter** reste l'outil RH.
 Ce portail léger donne à chaque rôle **ses** actions en moins de 3 clics et fait circuler
 une modification de commande de bout en bout.
 
+> **Reprendre le projet :** lire d'abord [PASSATION.md](PASSATION.md) (état, décisions, prochaines étapes).
+
 > Toutes les données sont **fictives** (contrainte C8 du cadrage). Aucune donnée réelle
 > du client ne doit être saisie dans ce prototype ni dans un outil d'IA public.
 
