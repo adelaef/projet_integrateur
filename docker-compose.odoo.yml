@@ -1,0 +1,26 @@
+# Sprint 2 : un Odoo 18 Community local pour brancher le vrai connecteur (ERP_GATEWAY=odoo).
+# docker compose -f docker-compose.odoo.yml up -d   puis   http://localhost:8069
+# Modules OCA à ajouter dans ./oca-addons (branche 18.0) : sale_order_revision, sale_exception,
+# base_tier_validation, sale_tier_validation, mrp_bom_line_formula_quantity, fieldservice...
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes: [odoo-db:/var/lib/postgresql/data]
+  odoo:
+    image: odoo:18
+    depends_on: [db]
+    ports: ["8069:8069"]
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./oca-addons:/mnt/extra-addons
+volumes:
+  odoo-db:
+  odoo-data:

@@ -1,0 +1,29 @@
+{% extends "portail/public_base.html" %}
+{% block title %}Votre devis{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <p class="etiquette">Devis {{ c.reference }} · version {{ c.version }}</p>
+  <h1 class="mt-1 text-3xl font-semibold">{{ c.titre }}</h1>
+  <div class="carte mt-4 space-y-1.5">
+    <p><b>{{ c.date_evenement|date:"l j F Y" }}</b>{% if c.heure_debut %} · {{ c.heure_debut|time:"H:i" }}{% endif %}</p>
+    <p>{{ c.lieu }}</p>
+    <p>{{ c.nb_convives }} convives · {{ c.formule.nom }}</p>
+    <p class="pt-2 font-display text-2xl font-semibold">{{ c.montant_tvac|floatformat:2 }} € TVAC</p>
+    <p class="text-xs text-muted">{{ c.montant_htva|floatformat:2 }} € HTVA · conditions générales de vente applicables</p>
+  </div>
+  {% if c.statut == "devis_envoye" %}
+  <form method="post" class="mt-4">{% csrf_token %}<button name="action" value="accepter" class="btn-ok w-full !min-h-[52px] text-lg">J'accepte le devis</button></form>
+  <p class="mt-2 text-center text-sm text-muted">Une question ? Appelez-nous, nous adaptons le devis.</p>
+  {% elif c.statut == "confirmee" %}
+  <div class="mt-4 rounded-xl bg-vertclair px-4 py-3 font-semibold text-vert">Commande confirmée. Merci !</div>
+  <form method="post" class="carte mt-4 space-y-3">{% csrf_token %}
+    <h2 class="text-lg font-semibold">Demander une modification</h2>
+    <div><label for="id_nb_apres" class="mb-1 block text-sm font-semibold">Nouveau nombre de convives</label><input type="number" id="id_nb_apres" name="nb_apres" value="{{ c.nb_convives }}" min="1" class="w-full rounded-xl border border-ligne px-3 py-2.5 text-lg"></div>
+    <div><label for="id_motif" class="mb-1 block text-sm font-semibold">Message (optionnel)</label><input id="id_motif" name="motif" maxlength="200" class="w-full rounded-xl border border-ligne px-3 py-2.5"></div>
+    <button name="action" value="modifier" class="btn-primaire w-full">Envoyer la demande</button>
+  </form>
+  {% elif c.statut == "en_modification" %}
+  <div class="mt-4 rounded-xl bg-ambreclair px-4 py-3 font-semibold text-ambre">Votre modification est en cours de validation par nos équipes.</div>
+  {% endif %}
+</div>
+{% endblock %}

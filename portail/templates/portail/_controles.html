@@ -1,0 +1,4 @@
+{% load portail_tags %}<ul class="mt-3 space-y-1.5">
+{% for ctl in controles %}<li class="rounded-lg px-3 py-2 text-sm font-medium {{ ctl.niveau|couleur_niveau }}">{{ ctl.message }}</li>{% endfor %}
+</ul>
+<p class="mt-1.5 text-xs text-muted">Règles CGV : hypothèses à valider avec Traiteur Géraldine (modifiables dans la configuration).</p>

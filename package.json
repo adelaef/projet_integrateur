@@ -1,0 +1,12 @@
+{
+  "name": "portail-traiteur-geraldine",
+  "private": true,
+  "description": "Outil de build CSS uniquement (le serveur est en Django)",
+  "scripts": {
+    "css": "tailwindcss -i portail/static_src/input.css -o portail/static/portail/app.css --minify",
+    "css:watch": "tailwindcss -i portail/static_src/input.css -o portail/static/portail/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.16"
+  }
+}

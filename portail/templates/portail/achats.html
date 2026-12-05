@@ -1,0 +1,12 @@
+{% extends "portail/base.html" %}
+{% block title %}Mes achats{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Mes achats · 14 prochains jours</h1>
+<p class="mt-1 text-muted">Somme de tous les événements confirmés. Dans la cible, Odoo génère les demandes d'achat depuis les nomenclatures (mrp + purchase).</p>
+<div class="carte mt-5 max-w-xl">
+  <table class="tableau"><thead><tr><th>Baguettes à l'ancienne</th><th class="text-right">Quantité</th></tr></thead>
+  <tbody>{% for g, q in total.items %}<tr><td>Pour {{ g }}</td><td class="text-right font-semibold">{{ q }}</td></tr>{% endfor %}
+  <tr><td class="font-semibold">Total à commander</td><td class="text-right font-display text-xl font-semibold">{{ somme }}</td></tr></tbody></table>
+</div>
+<p class="mt-3 text-sm text-muted">Événements comptés : {% for c in evts %}{{ c.titre }} ({{ c.nb_convives }}){% if not forloop.last %}, {% endif %}{% empty %}aucun{% endfor %}.</p>
+{% endblock %}

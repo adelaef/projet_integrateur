@@ -1,0 +1,14 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}{{ titre }}{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">{{ titre }}</h1>
+<p class="mt-1 text-muted">{{ intro }}</p>
+<ul class="carte mt-5 divide-y divide-ligne">
+  {% for obj, url, token in liens %}
+  <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+    <span>{{ obj }}{% if obj.statut %} <span class="badge {{ obj.statut|couleur_statut }}">{{ obj.get_statut_display }}</span>{% endif %}</span>
+    <a class="btn-sec text-sm" href="{% url url token %}">Ouvrir le lien</a>
+  </li>
+  {% empty %}<li class="py-3 text-muted">Aucun lien envoyé pour l'instant.</li>{% endfor %}
+</ul>
+{% endblock %}

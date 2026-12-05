@@ -1,0 +1,4 @@
+<table class="tableau mt-2">
+  <thead><tr><th>Poste</th><th>Besoin</th><th>Confirmés</th><th>En attente</th><th>Manquants</th></tr></thead>
+  <tbody>{% for l in couverture %}<tr><td>{{ l.poste }}</td><td>{{ l.besoin }}</td><td class="text-vert font-semibold">{{ l.confirmes }}</td><td>{{ l.attente }}</td><td>{% if l.manquants %}<span class="badge bg-rougeclair text-rouge">{{ l.manquants }}</span>{% else %}0{% endif %}</td></tr>{% endfor %}</tbody>
+</table>

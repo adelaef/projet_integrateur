@@ -1,0 +1,244 @@
+"""Flux métier : chaque fonction est un cas d'utilisation (UC) du dossier.
+
+Les vues restent minces : elles appellent ces fonctions, qui appliquent les règles,
+mettent à jour la base et appellent les systèmes externes via le connecteur.
+"""
+
+from django.conf import settings
+from django.db import transaction
+from django.urls import reverse
+from django.utils import timezone
+
+from . import rules
+from .gateway import get_gateway
+from .models import Accord, Commande, CommandeVersion, Mission, Modification, Parametres
+
+ROLES_LABEL = {
+    "commercial": "Commercial", "client": "Client", "direction": "Direction",
+}
+
+
+def lien_public(nom_url, token):
+    return settings.PUBLIC_BASE_URL.rstrip("/") + reverse(nom_url, args=[token])
+
+
+def besoins(commande, nb=None):
+    return rules.calculer_besoins(nb if nb is not None else commande.nb_convives,
+                                  commande.formule, Parametres.get())
+
+
+def _version(commande, motif, auteur):
+    CommandeVersion.objects.create(
+        commande=commande, numero=commande.version, nb_convives=commande.nb_convives,
+        montant_htva=commande.montant_htva, motif=motif, auteur=auteur)
+
+
+# UC1 — Enregistrer une demande
+@transaction.atomic
+def enregistrer_demande(commande):
+    commande.statut = Commande.DEMANDE
+    commande.save()
+    gw = get_gateway()
+    commande.odoo_ref = gw.creer_devis(commande)
+    commande.save(update_fields=["odoo_ref"])
+    gw.tracer(commande, "portail", "Demande enregistrée",
+              f"{commande.nb_convives} convives · {commande.formule.nom}")
+    return commande
+
+
+# UC2 — Envoyer le devis
+def envoyer_devis(commande):
+    commande.statut = Commande.DEVIS
+    commande.devis_envoye_le = timezone.now()
+    commande.save(update_fields=["statut", "devis_envoye_le"])
+    get_gateway().envoyer_devis(commande, lien_public("portail:client_devis", commande.token_client))
+
+
+# UC3 — Convertir en commande (le « oui » du client, par lien ou encodé par le commercial)
+@transaction.atomic
+def confirmer_commande(commande, par):
+    commande.statut = Commande.CONFIRMEE
+    commande.confirme_le = timezone.now()
+    commande.save(update_fields=["statut", "confirme_le"])
+    _version(commande, "Commande confirmée", ROLES_LABEL.get(par, par))
+    gw = get_gateway()
+    gw.confirmer_commande(commande)
+    gw.tracer(commande, "portail", "Départements prévenus",
+              "Cuisine, Magasin, RH et Événementiel voient la commande dans leur écran.")
+    # UC4 — le besoin en personnel part vers Shyfter
+    transmettre_personnel(commande)
+
+
+# UC4 — Transmettre le besoin en personnel à Shyfter
+def transmettre_personnel(commande):
+    postes = rules.besoins_personnel(besoins(commande))
+    get_gateway().transmettre_besoin_personnel(commande, postes)
+    commande.personnel_transmis_le = timezone.now()
+    commande.save(update_fields=["personnel_transmis_le"])
+    return postes
+
+
+# UC6 — Modification tardive (une seule saisie, recalcul, contrôle CGV)
+def simuler_modification(commande, nb_apres):
+    p = Parametres.get()
+    controle = rules.controler_modification(commande.nb_convives, nb_apres, commande.jours_avant, p)
+    diffs = rules.comparer(besoins(commande), besoins(commande, nb_apres))
+    return controle, diffs
+
+
+@transaction.atomic
+def demander_modification(commande, nb_apres, motif, par):
+    controle, diffs = simuler_modification(commande, nb_apres)
+    if controle.bloquant:
+        raise ValueError(controle.controles[0].message)
+    modif = Modification.objects.create(
+        commande=commande, nb_avant=commande.nb_convives, nb_apres=nb_apres, motif=motif,
+        demandee_par=ROLES_LABEL.get(par, par), controles=controle.as_dict(),
+        direction_requise=controle.direction_requise)
+    depts = rules.departements_impactes(diffs)
+    for d in depts:
+        Accord.objects.create(modification=modif, departement=d)
+    commande.statut = Commande.MODIF
+    commande.save(update_fields=["statut"])
+    get_gateway().tracer(commande, "portail", "Modification demandée",
+                         f"{modif.nb_avant} → {modif.nb_apres} · accords demandés : "
+                         + ", ".join(rules.DEPARTEMENTS[d] for d in depts))
+    _evaluer(modif)
+    return modif
+
+
+def _evaluer(modif):
+    """Après chaque décision : tout accepté → prête (ou direction) ; un refus → direction."""
+    accords = list(modif.accords.all())
+    if any(a.decision == Accord.ATTENTE for a in accords):
+        return
+    if any(a.decision == Accord.REFUSE for a in accords) or modif.direction_requise:
+        modif.statut = Modification.A_ARBITRER
+    else:
+        modif.statut = Modification.PRETE
+    modif.save(update_fields=["statut"])
+
+
+# UC7 — Circuit d'accord
+@transaction.atomic
+def decider_accord(accord, accepte, commentaire=""):
+    if accord.modification.statut != Modification.EN_ACCORD:
+        raise ValueError("Cette modification n'attend plus d'accord.")
+    accord.decision = Accord.ACCEPTE if accepte else Accord.REFUSE
+    accord.commentaire = commentaire
+    accord.decide_le = timezone.now()
+    accord.save()
+    get_gateway().tracer(accord.modification.commande, "portail",
+                         f"{accord.get_departement_display()} : {accord.get_decision_display().lower()}",
+                         commentaire)
+    _evaluer(accord.modification)
+
+
+@transaction.atomic
+def arbitrer(modif, accepte, commentaire=""):
+    if modif.statut != Modification.A_ARBITRER:
+        raise ValueError("Cette modification n'est pas à arbitrer.")
+    modif.decision_direction = commentaire or ("Acceptée par la direction" if accepte else "Refusée")
+    if accepte:
+        modif.statut = Modification.PRETE
+        modif.save(update_fields=["statut", "decision_direction"])
+    else:
+        _cloturer(modif, Modification.REFUSEE)
+    get_gateway().tracer(modif.commande, "portail",
+                         "Direction : " + ("accepte" if accepte else "refuse"), modif.decision_direction)
+
+
+def _cloturer(modif, statut):
+    modif.statut = statut
+    modif.cloturee_le = timezone.now()
+    modif.save()
+    commande = modif.commande
+    commande.statut = Commande.CONFIRMEE
+    commande.save(update_fields=["statut"])
+
+
+@transaction.atomic
+def appliquer_modification(modif):
+    """Le commercial confirme : nouvelle version, propagation partout, client prévenu."""
+    if modif.statut != Modification.PRETE:
+        raise ValueError("La modification n'est pas prête.")
+    commande = modif.commande
+    commande.nb_convives = modif.nb_apres
+    commande.nb_facturable_min = max(commande.nb_facturable_min,
+                                     modif.controles.get("nb_facturable_min", 0))
+    commande.version += 1
+    commande.save()
+    motif = f"{modif.nb_avant} → {modif.nb_apres} convives" + (f" · {modif.motif}" if modif.motif else "")
+    _version(commande, motif, modif.demandee_par)
+    _cloturer(modif, Modification.APPLIQUEE)
+    gw = get_gateway()
+    gw.reviser_commande(commande, motif)
+    gw.tracer(commande, "portail", "Production, matériel et salle recalculés", motif)
+    transmettre_personnel(commande)
+    gw.tracer(commande, "email", "Client prévenu de la nouvelle version", f"Devis v{commande.version}")
+
+
+# UC8 — Affecter et diffuser les fiches mission
+@transaction.atomic
+def affecter_equipe(commande):
+    """Complète l'équipe avec des personnes disponibles (fournies par Shyfter)."""
+    gw = get_gateway()
+    postes = rules.besoins_personnel(besoins(commande))
+    creees = 0
+    for poste, nb in postes.items():
+        deja = commande.missions.filter(poste=poste).exclude(statut=Mission.DECLINEE)
+        pris = set(commande.missions.filter(poste=poste).values_list("personne", flat=True))
+        manque = nb - deja.count()
+        libres = [p for p in gw.personnes_disponibles(commande, poste) if p not in pris]
+        for personne in libres[:max(manque, 0)]:
+            Mission.objects.create(commande=commande, personne=personne, poste=poste)
+            creees += 1
+    return creees
+
+
+def envoyer_liens(commande):
+    gw = get_gateway()
+    n = 0
+    for m in commande.missions.filter(statut=Mission.A_ENVOYER):
+        gw.envoyer_lien_mission(m, lien_public("portail:mission", m.token))
+        m.statut = Mission.ENVOYEE
+        m.envoyee_le = timezone.now()
+        m.save(update_fields=["statut", "envoyee_le"])
+        n += 1
+    return n
+
+
+def couverture_personnel(commande):
+    """Par poste : besoin, confirmés, en attente, manquants."""
+    postes = rules.besoins_personnel(besoins(commande))
+    lignes = []
+    for poste, nb in postes.items():
+        ms = commande.missions.filter(poste=poste)
+        confirmes = ms.filter(statut=Mission.CONFIRMEE).count()
+        attente = ms.filter(statut__in=[Mission.A_ENVOYER, Mission.ENVOYEE]).count()
+        lignes.append({
+            "poste": dict(Mission.POSTES)[poste], "besoin": nb, "confirmes": confirmes,
+            "attente": attente, "manquants": max(nb - confirmes - attente, 0),
+        })
+    return lignes
+
+
+# UC9 — L'externe répond
+def repondre_mission(mission, present):
+    mission.statut = Mission.CONFIRMEE if present else Mission.DECLINEE
+    mission.repondu_le = timezone.now()
+    mission.version_vue = mission.commande.version
+    mission.save(update_fields=["statut", "repondu_le", "version_vue"])
+    get_gateway().tracer(mission.commande, "portail",
+                         f"{mission.personne} : " + ("confirme" if present else "ne peut pas venir"))
+
+
+# UC10 — Facturation
+def facturer(commande):
+    if commande.statut != Commande.CONFIRMEE:
+        raise ValueError("Seule une commande confirmée peut être facturée.")
+    ref, canal = get_gateway().creer_facture(commande)
+    commande.facture_ref, commande.facture_canal = ref, canal
+    commande.statut = Commande.FACTUREE
+    commande.save(update_fields=["facture_ref", "facture_canal", "statut"])
+    return ref, canal

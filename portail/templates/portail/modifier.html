@@ -1,0 +1,23 @@
+{% extends "portail/base.html" %}
+{% block title %}Modifier {{ c.reference }}{% endblock %}
+{% block content %}
+<p class="etiquette">{{ c.reference }} · v{{ c.version }} · J-{{ c.jours_avant }}</p>
+<h1 class="mt-1 text-3xl font-semibold">Modifier : {{ c.titre }}</h1>
+<p class="mt-1 text-muted">Vous encodez une seule fois. Le système recalcule tout, vérifie les CGV et demande l'accord des seuls départements concernés.</p>
+<div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+  <form method="post" class="carte h-fit space-y-4">
+    {% csrf_token %}
+    <p class="text-sm">Actuellement : <b>{{ c.nb_convives }} convives</b></p>
+    <div>
+      <label for="id_nb_apres" class="mb-1 block text-sm font-semibold">{{ form.nb_apres.label }}</label>
+      <input type="number" name="nb_apres" id="id_nb_apres" value="{{ form.nb_apres.value|default:c.nb_convives }}" min="1" required
+             class="w-full rounded-xl border border-ligne px-3 py-3 font-display text-2xl font-semibold focus:border-or focus:outline-none focus:ring-2 focus:ring-or/30"
+             hx-get="{% url 'portail:apercu' c.pk %}" hx-trigger="load, input changed delay:250ms" hx-target="#apercu">
+      {% for e in form.nb_apres.errors %}<p class="mt-1 text-sm text-rouge">{{ e }}</p>{% endfor %}
+    </div>
+    {% include "portail/_champ.html" with f=form.motif %}
+    <button class="btn-primaire w-full">Demander les accords</button>
+  </form>
+  <div id="apercu" aria-live="polite"><div class="carte text-muted">Calcul…</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "portail/base.html" %}
+{% block title %}Ma production{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Ma production · 14 prochains jours</h1>
+<p class="mt-1 text-muted">Toujours la dernière version validée. Règle terrain : baguette à l'ancienne coupée en 6, 4 morceaux par convive (1 par sorte).</p>
+<div class="mt-5 grid gap-4 lg:grid-cols-2">
+  {% for c, lignes in evts %}
+  <article class="carte">
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="text-xl font-semibold"><a href="{% url 'portail:commande' c.pk %}">{{ c.titre }}</a></h2>
+      <span class="badge bg-ligne">v{{ c.version }}</span>
+    </div>
+    <p class="text-sm text-muted">{{ c.date_evenement|date:"l j F" }} · <b class="text-brun">{{ c.nb_convives }} convives</b> · {{ c.nb_vegetariens }} végétariens{% if c.allergies %} · {{ c.allergies }}{% endif %}</p>
+    {% if c.modification_en_cours %}<p class="mt-2 rounded-lg bg-ambreclair px-3 py-2 text-sm font-medium text-ambre">Modification en cours : {{ c.modification_en_cours.nb_avant }} → {{ c.modification_en_cours.nb_apres }}</p>{% endif %}
+    <table class="tableau mt-3"><tbody>{% for l in lignes %}<tr><td>{{ l.libelle }}</td><td class="text-right font-semibold">{{ l.quantite }} <span class="font-normal text-muted">{{ l.unite }}</span></td></tr>{% endfor %}</tbody></table>
+  </article>
+  {% empty %}<div class="carte text-muted">Rien à produire.</div>{% endfor %}
+</div>
+{% endblock %}

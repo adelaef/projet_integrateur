@@ -1,0 +1,32 @@
+{% extends "portail/public_base.html" %}
+{% block title %}Ta mission{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <p class="etiquette">Bonjour {{ m.personne }}</p>
+  <h1 class="mt-1 text-3xl font-semibold">Ta mission {{ c.date_evenement|date:"l" }}</h1>
+  <p class="text-muted">{{ c.titre }}</p>
+  {% if m.version_vue and m.version_vue < c.version %}
+  <div class="mt-4 rounded-xl bg-ambreclair px-4 py-3 text-sm font-semibold text-ambre">Mis à jour (v{{ c.version }}) : {{ c.nb_convives }} convives{% if avant %} au lieu de {{ avant.nb_convives }}{% endif %}</div>
+  {% endif %}
+  <div class="mt-4 space-y-3">
+    <section class="carte space-y-1"><p class="etiquette">Quand et où</p>
+      <p><b>{{ c.date_evenement|date:"l j F Y" }}</b></p>
+      <p>Arrivée {% if c.heure_debut %}{{ c.heure_debut|time:"H:i" }}{% else %}à confirmer{% endif %}</p>
+      <p>{{ c.lieu }}</p>
+      <a href="https://www.google.com/maps/search/?api=1&query={{ c.lieu|urlencode }}" class="inline-flex min-h-[44px] items-center font-semibold">Ouvrir l'itinéraire</a>
+    </section>
+    <section class="carte space-y-1"><p class="etiquette">Ton rôle</p>
+      <p><b>{{ m.get_poste_display }}</b></p>
+      {% if m.poste == "serveur" or m.poste == "maitre_hotel" %}<p>Tenue : chemise blanche, pantalon noir</p>{% endif %}
+      <p>{{ c.missions.count }} personnes dans l'équipe</p>
+    </section>
+    <section class="carte space-y-1"><p class="etiquette">Menu et allergies</p>
+      <p>{{ c.formule.nom }} · {{ c.nb_convives }} convives</p>
+      <p><b>{{ c.nb_vegetariens }} végétariens</b></p>
+      {% if c.allergies %}<p>{{ c.allergies }}</p>{% endif %}
+    </section>
+    <div id="reponse">{% include "portail/_mission_reponse.html" %}</div>
+    <a href="tel:+3200000000" class="btn-sec w-full">Appeler le responsable</a>
+  </div>
+</div>
+{% endblock %}

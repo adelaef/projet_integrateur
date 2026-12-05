@@ -1,0 +1,27 @@
+{% extends "portail/base.html" %}
+{% block title %}Qui êtes-vous ?{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-3xl font-semibold">Qui êtes-vous ?</h1>
+  <p class="mt-2 text-muted">Chaque personne voit uniquement son travail. Dans le prototype, on change de rôle ici pour jouer le scénario ; en production, le rôle vient du compte (externes et clients n'ont pas de compte, ils reçoivent un lien).</p>
+  <form method="post" action="{% url 'portail:choisir_role' %}" class="mt-6 grid gap-3 sm:grid-cols-3">
+    {% csrf_token %}
+    {% for key, r in roles.items %}
+    <button name="role" value="{{ key }}" class="carte flex min-h-[88px] flex-col items-start justify-center text-left transition hover:border-or hover:shadow-sm">
+      <span class="font-display text-lg font-semibold">{{ r.label }}</span>
+      <span class="mt-1 text-xs text-muted">{% for label, url in r.actions %}{{ label }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+    </button>
+    {% endfor %}
+  </form>
+  <div class="carte mt-6 bg-ambreclair/40 text-sm">
+    <p class="font-semibold">Scénario conseillé (10 minutes)</p>
+    <ol class="mt-2 list-decimal space-y-1 pl-5">
+      <li><b>Commercial</b> : le mariage Lambert-Moreau passe de 120 à 150 convives (une seule saisie).</li>
+      <li><b>Cuisine</b>, <b>Magasin</b>, <b>RH</b>, <b>Événementiel</b> : chacun accepte ou refuse en 2 clics.</li>
+      <li><b>Direction</b> : arbitre si un refus ou si les CGV l'exigent.</li>
+      <li><b>Commercial</b> : confirme la version 2, tout est recalculé et propagé.</li>
+      <li><b>Externe</b> : ouvre sa fiche mission sur téléphone et confirme.</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}

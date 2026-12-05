@@ -1,0 +1,88 @@
+"""Données de démonstration, toutes fictives (contrainte C8 : aucune donnée réelle du client).
+
+    python manage.py seed_demo          # ajoute les données si la base est vide
+    python manage.py seed_demo --reset  # efface tout et recommence (avant une démo)
+"""
+
+from datetime import time, timedelta
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from portail import services
+from portail.models import Client, Commande, Formule, JournalIntegration, Parametres
+
+
+class Command(BaseCommand):
+    help = "Charge le scénario de démonstration (mariage fictif de 120 convives à J-9)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--reset", action="store_true")
+
+    def handle(self, *args, reset=False, **opts):
+        if reset:
+            JournalIntegration.objects.all().delete()
+            Commande.objects.all().delete()
+            Client.objects.all().delete()
+            Formule.objects.all().delete()
+        elif Commande.objects.exists():
+            self.stdout.write("Données déjà présentes (utilise --reset pour recommencer).")
+            return
+
+        Parametres.get()
+        today = timezone.localdate()
+        buffet = Formule.objects.create(nom="Buffet Tradition", prix_par_convive=Decimal("68.00"),
+                                        description="Sandwichs baguette, buffet chaud, desserts")
+        cocktail = Formule.objects.create(nom="Cocktail dînatoire", prix_par_convive=Decimal("42.00"),
+                                          description="Pièces cocktail et sandwichs baguette")
+        Formule.objects.create(nom="Repas collectivité", prix_par_convive=Decimal("9.50"), avec_sandwichs=False,
+                               avec_service=False, description="Livraison de repas, sans service")
+
+        maries = Client.objects.create(nom="Famille Lambert-Moreau (fictif)", type=Client.PARTICULIER,
+                                       email="maries@example.org")
+        societe = Client.objects.create(nom="Société Exemplia SA (fictif)", type=Client.ENTREPRISE,
+                                        email="events@example.com", peppol_id="0208:0123456789")
+        ecole = Client.objects.create(nom="École communale des Tilleuls (fictif)", type=Client.COLLECTIVITE)
+        prive = Client.objects.create(nom="M. et Mme Durant (fictif)", type=Client.PARTICULIER)
+
+        def cmd(client, formule, titre, type_evt, jours, nb, lieu, **kw):
+            c = Commande(client=client, formule=formule, titre=titre, type_evenement=type_evt,
+                         date_evenement=today + timedelta(days=jours), heure_debut=time(15, 30),
+                         lieu=lieu, nb_convives=nb, **kw)
+            return services.enregistrer_demande(c)
+
+        # Scénario principal : mariage confirmé, 120 convives, à J-9 → passera à 150.
+        mariage = cmd(maries, buffet, "Mariage Lambert-Moreau", "mariage", 9, 120,
+                      "Domaine des Tilleuls (fictif), Namur", nb_vegetariens=12,
+                      allergies="2 sans gluten (tables 3 et 6)")
+        services.envoyer_devis(mariage)
+        services.confirmer_commande(mariage, par="client")
+        services.affecter_equipe(mariage)
+        services.envoyer_liens(mariage)
+        for i, m in enumerate(mariage.missions.all()):
+            if i % 3 != 2:
+                services.repondre_mission(m, True)
+
+        # Événement d'entreprise confirmé (client B2B Peppol)
+        soiree = cmd(societe, cocktail, "Soirée clients Exemplia", "entreprise", 5, 80,
+                     "Salle Panorama (fictif), Liège")
+        services.envoyer_devis(soiree)
+        services.confirmer_commande(soiree, par="commercial")
+
+        # Devis envoyé il y a 2 jours, sans réponse → relance
+        anniv = cmd(prive, cocktail, "Anniversaire 50 ans Durant", "prive", 21, 45,
+                    "Salle Saint-Roch (fictif), Gembloux")
+        services.envoyer_devis(anniv)
+        Commande.objects.filter(pk=anniv.pk).update(devis_envoye_le=timezone.now() - timedelta(days=2))
+
+        # Nouvelle demande à transformer en devis
+        cmd(ecole, Formule.objects.get(nom="Repas collectivité"), "Repas de midi, semaine 2",
+            "collectivite", 12, 180, "École communale des Tilleuls (fictif)")
+
+        User = get_user_model()
+        if not User.objects.filter(username="admin").exists():
+            User.objects.create_superuser("admin", "admin@example.org", "admin-demo")
+        self.stdout.write(self.style.SUCCESS(
+            f"Scénario chargé : {mariage.reference} (120 convives, J-9). Admin : admin / admin-demo"))

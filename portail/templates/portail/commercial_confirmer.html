@@ -1,0 +1,23 @@
+{% extends "portail/base.html" %}
+{% block title %}À confirmer{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">À confirmer</h1>
+<p class="mt-1 text-muted">Le client peut accepter lui-même par son lien. S'il dit oui par téléphone ou par e-mail, vous confirmez ici en 1 clic.</p>
+<div class="mt-5 space-y-3">
+  {% for m in pretes %}
+  <div class="carte flex flex-wrap items-center justify-between gap-3 border-vert/40">
+    <div><a href="{% url 'portail:commande' m.commande_id %}" class="font-display text-lg font-semibold">{{ m.commande.titre }}</a>
+      <p class="text-sm text-muted">Modification {{ m.nb_avant }} → {{ m.nb_apres }} convives · tous les accords sont donnés</p></div>
+    <form method="post" action="{% url 'portail:appliquer' m.pk %}">{% csrf_token %}<button class="btn-ok">Confirmer la nouvelle version</button></form>
+  </div>
+  {% endfor %}
+  {% for c in devis %}
+  <div class="carte flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'portail:commande' c.pk %}" class="font-display text-lg font-semibold">{{ c.titre }}</a>
+      <p class="text-sm text-muted">{{ c.client }} · devis envoyé le {{ c.devis_envoye_le|date:"j M" }}</p></div>
+    <form method="post" action="{% url 'portail:confirmer' c.pk %}">{% csrf_token %}<button class="btn-ok">Le client a dit oui</button></form>
+  </div>
+  {% endfor %}
+  {% if not pretes and not devis %}<p class="text-muted">Rien à confirmer.</p>{% endif %}
+</div>
+{% endblock %}

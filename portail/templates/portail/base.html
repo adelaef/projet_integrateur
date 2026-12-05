@@ -1,0 +1,57 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Portail{% endblock %} · Traiteur Géraldine</title>
+<link rel="stylesheet" href="{% static 'portail/app.css' %}">
+<script src="{% static 'portail/vendor/htmx.min.js' %}" defer></script>
+</head>
+<body class="min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block header %}
+<header class="border-b border-ligne bg-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+    <a href="{% url 'portail:accueil' %}" class="flex items-center gap-2.5 no-underline">
+      {% include "portail/_logo.html" %}
+      <span class="leading-tight">
+        <span class="block font-display text-lg font-semibold">Traiteur Géraldine</span>
+        <span class="block text-xs text-muted">Portail métier · prototype</span>
+      </span>
+    </a>
+    {% if role %}
+    <nav class="ml-auto flex flex-wrap items-center gap-2">
+      <a href="{% url 'portail:accueil' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">
+        Mon accueil{% if a_faire %}<span class="badge bg-or text-white">{{ a_faire }}</span>{% endif %}
+      </a>
+      {% if role != "client" and role != "externe" %}
+      <a href="{% url 'portail:commandes' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Commandes</a>
+      {% endif %}
+      <form method="post" action="{% url 'portail:choisir_role' %}" class="flex items-center gap-2">
+        {% csrf_token %}
+        <label for="role-select" class="sr-only">Rôle</label>
+        <select id="role-select" name="role" onchange="this.form.submit()" class="min-h-[40px] rounded-xl border border-ligne bg-creme px-2 text-sm font-semibold">
+          {% for key, r in roles.items %}<option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
+          <option value="">— Changer de rôle —</option>
+        </select>
+      </form>
+    </nav>
+    {% endif %}
+  </div>
+</header>
+{% endblock %}
+<main class="mx-auto max-w-6xl px-4 py-6">
+  {% if messages %}
+  <div class="mb-5 space-y-2">
+    {% for m in messages %}
+    <div class="rounded-xl px-4 py-3 text-sm font-medium {% if m.tags == 'success' %}bg-vertclair text-vert{% elif m.tags == 'error' %}bg-rougeclair text-rouge{% else %}bg-ambreclair text-ambre{% endif %}">{{ m }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="mx-auto max-w-6xl px-4 pb-8 pt-2 text-xs text-muted">
+  Prototype de cours · toutes les données sont fictives (C8) · connecteur ERP : {{ gateway_nom }}
+  {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
+</footer>
+</body>
+</html>

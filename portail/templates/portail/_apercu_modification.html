@@ -1,0 +1,28 @@
+{% load portail_tags %}
+{% if not nb %}
+<div class="carte text-muted">Entrez un nombre de convives.</div>
+{% elif nb == c.nb_convives %}
+<div class="carte text-muted">Même nombre qu'aujourd'hui : rien ne change.</div>
+{% else %}
+<div class="carte">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-xl font-semibold">{{ c.nb_convives }} → {{ nb }} convives</h2>
+    <p class="text-sm">Montant : <s class="text-muted">{{ c.montant_htva|euros }}</s> <b>{{ montant_apres|euros }} HTVA</b></p>
+  </div>
+  {% include "portail/_controles.html" with controles=controle.as_dict.controles %}
+  {% if diffs %}
+  <table class="tableau mt-4">
+    <thead><tr><th>Département</th><th>Élément</th><th class="text-right">Avant</th><th class="text-right">Après</th><th class="text-right">Écart</th></tr></thead>
+    <tbody>
+    {% for d in diffs %}
+    <tr><td class="text-muted">{% if d.departement == "rh" %}RH{% elif d.departement == "evenementiel" %}Événementiel{% else %}{{ d.departement|capfirst }}{% endif %}</td>
+      <td>{{ d.libelle }} {% if d.source == "terrain" %}<span class="source-terrain">terrain</span>{% endif %}</td>
+      <td class="text-right">{{ d.avant }}</td><td class="text-right font-semibold">{{ d.apres }}</td>
+      <td class="text-right font-semibold {% if d.delta > 0 %}text-vert{% else %}text-rouge{% endif %}">{{ d.delta|signe }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="mt-3 text-sm">Accord demandé à : <b>{{ depts|join:", " }}</b>{% if controle.direction_requise %}, puis <b>arbitrage de la direction</b>{% endif %}.</p>
+  {% endif %}
+</div>
+{% endif %}

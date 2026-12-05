@@ -1,0 +1,10 @@
+{% extends "portail/base.html" %}
+{% block header %}
+<header class="bg-brun text-white">
+  <div class="mx-auto flex max-w-md items-center gap-2.5 px-4 py-3">
+    {% include "portail/_logo.html" %}
+    <span class="font-display text-lg font-semibold">Traiteur Géraldine</span>
+    {% if role %}<a href="{% url 'portail:accueil' %}" class="ml-auto text-xs text-white/70 underline">retour à la démo</a>{% endif %}
+  </div>
+</header>
+{% endblock %}

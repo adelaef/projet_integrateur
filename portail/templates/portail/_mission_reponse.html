@@ -1,0 +1,14 @@
+{% if m.statut == "confirmee" and m.version_vue < m.commande.version %}
+<form method="post" hx-post="{{ request.path }}" hx-target="#reponse" class="space-y-2">{% csrf_token %}
+  <button name="action" value="lu" class="btn-primaire w-full !min-h-[52px]">J'ai lu la mise à jour</button>
+</form>
+{% elif m.statut == "confirmee" %}
+<div class="flex min-h-[52px] items-center justify-center rounded-xl bg-vertclair font-semibold text-vert">Présence confirmée · merci !</div>
+{% elif m.statut == "declinee" %}
+<div class="flex min-h-[52px] items-center justify-center rounded-xl bg-rougeclair text-center font-semibold text-rouge">Indisponibilité signalée · la RH est prévenue</div>
+{% else %}
+<form method="post" hx-post="{{ request.path }}" hx-target="#reponse" class="space-y-2">{% csrf_token %}
+  <button name="action" value="oui" class="btn-primaire w-full !min-h-[52px] text-lg">Je confirme ma présence</button>
+  <button name="action" value="non" class="btn-ko w-full">Je ne peux pas venir</button>
+</form>
+{% endif %}

@@ -1,0 +1,22 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}Commandes{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">{% if role == "evenementiel" %}Mes événements{% else %}Commandes{% endif %}</h1>
+<div class="carte mt-5 overflow-x-auto">
+<table class="tableau">
+  <thead><tr><th>Réf.</th><th>Événement</th><th>Date</th><th>Convives</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  {% for c in commandes %}
+  <tr>
+    <td class="whitespace-nowrap text-muted">{{ c.reference }}</td>
+    <td><a href="{% url 'portail:commande' c.pk %}" class="font-semibold">{{ c.titre }}</a><br><span class="text-xs text-muted">{{ c.client }} · {{ c.formule.nom }}</span></td>
+    <td class="whitespace-nowrap">{{ c.date_evenement|date:"D j M" }}<br><span class="text-xs text-muted">J-{{ c.jours_avant }}</span></td>
+    <td>{{ c.nb_convives }}</td>
+    <td><span class="badge {{ c.statut|couleur_statut }}">{{ c.get_statut_display }}</span>{% if c.version > 1 %} <span class="text-xs text-muted">v{{ c.version }}</span>{% endif %}</td>
+    <td class="text-right">{% if role == "commercial" and c.statut == "confirmee" %}<a class="btn-sec !min-h-[36px] text-sm" href="{% url 'portail:modifier' c.pk %}">Modifier</a>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Aucune commande.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

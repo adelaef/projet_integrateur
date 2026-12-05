@@ -1,0 +1,35 @@
+from django.conf import settings
+
+from .models import Accord, Commande, Mission, Modification
+from .roles import ROLES, role_courant
+
+
+def a_faire(role):
+    """Nombre d'éléments en attente pour le badge du rôle."""
+    dept = ROLES.get(role, {}).get("departement")
+    n = 0
+    if dept:
+        n += Accord.objects.filter(departement=dept, decision=Accord.ATTENTE,
+                                   modification__statut=Modification.EN_ACCORD).count()
+    if role == "commercial":
+        n += Commande.objects.filter(statut=Commande.DEMANDE).count()
+        n += Modification.objects.filter(statut=Modification.PRETE).count()
+    elif role == "direction":
+        n += Modification.objects.filter(statut=Modification.A_ARBITRER).count()
+    elif role == "rh":
+        n += Mission.objects.filter(statut__in=[Mission.A_ENVOYER, Mission.DECLINEE],
+                                    commande__statut__in=[Commande.CONFIRMEE, Commande.MODIF]).count()
+    elif role == "facturation":
+        n += Commande.objects.filter(statut=Commande.CONFIRMEE).count()
+    return n
+
+
+def role(request):
+    r = role_courant(request)
+    return {
+        "role": r,
+        "role_info": ROLES.get(r),
+        "roles": ROLES,
+        "a_faire": a_faire(r) if r else 0,
+        "gateway_nom": "Odoo 18" if settings.ERP_GATEWAY == "odoo" else "simulé",
+    }

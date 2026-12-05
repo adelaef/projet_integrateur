@@ -1,0 +1,24 @@
+{% extends "portail/base.html" %}
+{% block title %}Nouvelle demande{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Nouvelle demande</h1>
+<p class="mt-1 text-muted">Une seule saisie : le devis est créé dans Odoo et les quantités sont calculées automatiquement. Les champs <span class="text-rouge">*</span> sont ceux dont la cuisine et la RH ont besoin.</p>
+<form method="post" class="carte mt-5 grid gap-4 sm:grid-cols-2" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="sm:col-span-2 text-rouge">{{ e }}</p>{% endfor %}
+  {% include "portail/_champ.html" with f=form.client_nom %}
+  {% include "portail/_champ.html" with f=form.client_type %}
+  {% include "portail/_champ.html" with f=form.client_email %}
+  {% include "portail/_champ.html" with f=form.titre %}
+  {% include "portail/_champ.html" with f=form.type_evenement %}
+  {% include "portail/_champ.html" with f=form.formule %}
+  {% include "portail/_champ.html" with f=form.date_evenement %}
+  {% include "portail/_champ.html" with f=form.heure_debut %}
+  {% include "portail/_champ.html" with f=form.lieu classe="sm:col-span-2" %}
+  {% include "portail/_champ.html" with f=form.nb_convives %}
+  {% include "portail/_champ.html" with f=form.nb_vegetariens %}
+  {% include "portail/_champ.html" with f=form.allergies classe="sm:col-span-2" %}
+  {% include "portail/_champ.html" with f=form.notes classe="sm:col-span-2" %}
+  <div class="sm:col-span-2 flex gap-2"><button class="btn-primaire">Enregistrer la demande</button><a href="{% url 'portail:accueil' %}" class="btn-sec">Annuler</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "portail/base.html" %}
+{% block title %}Besoins en personnel{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Besoins en personnel</h1>
+<p class="mt-1 text-muted">Calculés depuis la commande et transmis à Shyfter, qui reste l'outil RH (disponibilités, contrats, flexis). Le portail ne fait qu'envoyer le lien de mission.</p>
+<div class="mt-5 space-y-4">
+  {% for c, couverture in evts %}
+  <article class="carte">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl font-semibold"><a href="{% url 'portail:commande' c.pk %}">{{ c.titre }}</a></h2>
+      <span class="text-sm text-muted">{{ c.date_evenement|date:"l j F" }} · {{ c.nb_convives }} convives · v{{ c.version }}{% if c.personnel_transmis_le %} · transmis à Shyfter le {{ c.personnel_transmis_le|date:"j M H:i" }}{% endif %}</span>
+    </div>
+    {% include "portail/_couverture.html" %}
+    <form method="post" action="{% url 'portail:rh_affecter' c.pk %}" class="mt-3">{% csrf_token %}<button class="btn-or">Compléter l'équipe et envoyer les liens</button></form>
+  </article>
+  {% empty %}<div class="carte text-muted">Aucun événement à couvrir.</div>{% endfor %}
+</div>
+{% endblock %}

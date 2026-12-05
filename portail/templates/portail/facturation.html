@@ -1,0 +1,19 @@
+{% extends "portail/base.html" %}
+{% block title %}Facturation{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Commandes à facturer</h1>
+<p class="mt-1 text-muted">La facture est créée dans Odoo depuis la dernière version. Clients entreprises : envoi Peppol (obligatoire en Belgique en B2B depuis 2026). Particuliers : PDF par e-mail.</p>
+<div class="mt-5 space-y-3">
+  {% for c in a_facturer %}
+  <div class="carte flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'portail:commande' c.pk %}" class="font-display text-lg font-semibold">{{ c.titre }}</a>
+      <p class="text-sm text-muted">{{ c.client }} · v{{ c.version }} · {{ c.nb_facturable }} couverts facturés · <b class="text-brun">{{ c.montant_htva|floatformat:2 }} € HTVA</b> · {% if c.client.peppol_id %}Peppol {{ c.client.peppol_id }}{% else %}e-mail{% endif %}</p></div>
+    <form method="post" action="{% url 'portail:facturer' c.pk %}">{% csrf_token %}<button class="btn-or">Générer la facture</button></form>
+  </div>
+  {% empty %}<p class="text-muted">Rien à facturer.</p>{% endfor %}
+</div>
+{% if facturees %}
+<h2 class="mt-8 text-xl font-semibold">Dernières factures</h2>
+<ul class="carte mt-3 divide-y divide-ligne text-sm">{% for c in facturees %}<li class="py-2.5"><b>{{ c.facture_ref }}</b> · {{ c.titre }} · {{ c.facture_canal }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

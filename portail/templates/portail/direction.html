@@ -1,0 +1,24 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}Activité{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Activité · 14 prochains jours</h1>
+<p class="mt-1 text-muted">Du {{ debut|date:"j M" }} au {{ fin|date:"j M" }}. Dans la cible, ces chiffres viennent d'Odoo (tableaux de bord / OCA mis_builder).</p>
+<div class="mt-5 grid gap-3 sm:grid-cols-4">
+  <div class="carte"><p class="etiquette">Événements</p><p class="mt-1 font-display text-3xl font-semibold">{{ nb_evt }}</p></div>
+  <div class="carte"><p class="etiquette">Couverts</p><p class="mt-1 font-display text-3xl font-semibold">{{ couverts }}</p></div>
+  <div class="carte"><p class="etiquette">Chiffre d'affaires HTVA</p><p class="mt-1 font-display text-3xl font-semibold">{{ ca|euros }}</p></div>
+  <div class="carte"><p class="etiquette">Devis en attente</p><p class="mt-1 font-display text-3xl font-semibold">{{ devis_attente }}</p></div>
+</div>
+<div class="mt-3 grid gap-3 sm:grid-cols-3">
+  <a href="{% url 'portail:arbitrages' %}" class="carte no-underline {% if arbitrages %}border-rouge/40 bg-rougeclair/40{% endif %}"><p class="etiquette">Refus à arbitrer</p><p class="mt-1 font-display text-3xl font-semibold">{{ arbitrages }}</p></a>
+  <div class="carte"><p class="etiquette">Modifications en cours</p><p class="mt-1 font-display text-3xl font-semibold">{{ modifs_en_cours }}</p></div>
+  <div class="carte"><p class="etiquette">Missions non confirmées</p><p class="mt-1 font-display text-3xl font-semibold">{{ missions_ko }}</p></div>
+</div>
+<div class="carte mt-5 overflow-x-auto">
+  <table class="tableau">
+    <thead><tr><th>Date</th><th>Événement</th><th>Convives</th><th>Montant</th><th>Statut</th></tr></thead>
+    <tbody>{% for c in semaine %}<tr><td>{{ c.date_evenement|date:"D j M" }}</td><td><a href="{% url 'portail:commande' c.pk %}" class="font-semibold">{{ c.titre }}</a></td><td>{{ c.nb_convives }}</td><td>{{ c.montant_htva|euros }}</td><td><span class="badge {{ c.statut|couleur_statut }}">{{ c.get_statut_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">Aucun événement.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

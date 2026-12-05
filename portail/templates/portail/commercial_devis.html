@@ -1,0 +1,24 @@
+{% extends "portail/base.html" %}
+{% block title %}Devis{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Devis à envoyer</h1>
+<div class="mt-5 space-y-3">
+  {% for c in demandes %}
+  <div class="carte flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'portail:commande' c.pk %}" class="font-display text-lg font-semibold">{{ c.titre }}</a>
+      <p class="text-sm text-muted">{{ c.client }} · {{ c.date_evenement|date:"j M" }} · {{ c.nb_convives }} convives · {{ c.montant_htva|floatformat:0 }} € HTVA</p></div>
+    <form method="post" action="{% url 'portail:envoyer_devis' c.pk %}">{% csrf_token %}<button class="btn-or">Envoyer le devis</button></form>
+  </div>
+  {% empty %}<p class="text-muted">Aucune demande en attente de devis.</p>{% endfor %}
+</div>
+<h2 class="mt-8 text-xl font-semibold">Devis envoyés</h2>
+<div class="mt-3 space-y-3">
+  {% for c in envoyes %}
+  <div class="carte flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'portail:commande' c.pk %}" class="font-semibold">{{ c.titre }}</a>
+      <p class="text-sm text-muted">Envoyé le {{ c.devis_envoye_le|date:"j M à H:i" }}</p></div>
+    {% if c.devis_a_relancer %}<span class="badge bg-ambreclair text-ambre">Sans réponse depuis plus de 24 h : relancer</span>{% else %}<span class="badge bg-ligne">En attente du client</span>{% endif %}
+  </div>
+  {% empty %}<p class="text-muted">Aucun devis en attente.</p>{% endfor %}
+</div>
+{% endblock %}

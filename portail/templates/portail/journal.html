@@ -1,0 +1,7 @@
+{% extends "portail/base.html" %}
+{% block title %}Journal{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Journal des échanges</h1>
+<p class="mt-1 text-muted">Chaque appel vers Odoo, Shyfter, SMS / WhatsApp ou Peppol est tracé ici. Connecteur actuel : {{ gateway_nom }}.</p>
+<div class="carte mt-5">{% include "portail/_journal.html" with journal=journal show_cmd=True %}</div>
+{% endblock %}

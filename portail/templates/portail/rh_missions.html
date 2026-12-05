@@ -1,0 +1,18 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}Missions{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Missions non confirmées</h1>
+<div class="carte mt-5 overflow-x-auto">
+<table class="tableau">
+  <thead><tr><th>Personne</th><th>Poste</th><th>Événement</th><th>Statut</th><th>Lien</th></tr></thead>
+  <tbody>
+  {% for m in missions %}
+  <tr><td class="font-semibold">{{ m.personne }}</td><td>{{ m.get_poste_display }}</td>
+    <td><a href="{% url 'portail:commande' m.commande_id %}">{{ m.commande.titre }}</a><br><span class="text-xs text-muted">{{ m.commande.date_evenement|date:"j M" }}</span></td>
+    <td><span class="badge {{ m.statut|couleur_statut }}">{% if m.a_relire %}Mise à jour non lue{% else %}{{ m.get_statut_display }}{% endif %}</span>{% if m.envoyee_le %}<br><span class="text-xs text-muted">envoyé le {{ m.envoyee_le|date:"j M H:i" }}</span>{% endif %}</td>
+    <td><a class="text-sm" href="{% url 'portail:mission' m.token %}" target="_blank">ouvrir</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Toutes les missions sont confirmées.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

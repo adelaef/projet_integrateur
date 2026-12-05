@@ -1,0 +1,33 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}Accords{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-semibold">Accords à donner · {{ role_info.label }}</h1>
+<p class="mt-1 text-muted">Vous voyez seulement ce qui change pour votre département. Consulter n'est pas approuver : votre réponse est enregistrée et visible par tous.</p>
+<div class="mt-5 space-y-4">
+  {% for a, diffs in items %}
+  {% with m=a.modification c=a.modification.commande %}
+  <article class="carte">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl font-semibold"><a href="{% url 'portail:commande' c.pk %}">{{ c.titre }}</a></h2>
+      <span class="text-sm text-muted">{{ c.date_evenement|date:"l j F" }} · J-{{ c.jours_avant }}</span>
+    </div>
+    <p class="mt-1 font-semibold">{{ m.nb_avant }} → {{ m.nb_apres }} convives</p>
+    <table class="tableau mt-3">
+      <tbody>{% for d in diffs %}<tr><td>{{ d.libelle }}</td><td class="text-right">{{ d.avant }} → <b>{{ d.apres }}</b> {{ d.unite }}</td><td class="text-right font-semibold {% if d.delta > 0 %}text-vert{% else %}text-rouge{% endif %}">{{ d.delta|signe }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <form method="post" action="{% url 'portail:decider' a.pk %}" class="mt-4 flex flex-wrap items-end gap-2">
+      {% csrf_token %}
+      <button name="decision" value="accepte" class="btn-ok">Accepter</button>
+      <div class="min-w-[220px] flex-1">
+        <label for="com-{{ a.pk }}" class="mb-1 block text-xs font-semibold text-muted">Motif (obligatoire pour refuser)</label>
+        <input id="com-{{ a.pk }}" name="commentaire" maxlength="200" placeholder="ex. pas assez de personnel disponible" class="w-full rounded-xl border border-ligne px-3 py-2.5">
+      </div>
+      <button name="decision" value="refuse" class="btn-ko">Refuser</button>
+    </form>
+  </article>
+  {% endwith %}
+  {% empty %}
+  <div class="carte text-muted">Aucun accord en attente. 👍</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/dm-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/dm-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/dm-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("fonts/fraunces-latin-600-normal.woff2") format("woff2"); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-creme text-brun font-sans antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  a { @apply underline-offset-2; }
+}
+
+@layer components {
+  .carte { @apply rounded-2xl border border-ligne bg-white p-5; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-or/50; }
+  .btn-primaire { @apply btn bg-brun text-white hover:bg-brun/90; }
+  .btn-or { @apply btn bg-or text-white hover:bg-or/90; }
+  .btn-ok { @apply btn bg-vert text-white hover:bg-vert/90; }
+  .btn-ko { @apply btn border border-rouge/40 bg-white text-rouge hover:bg-rougeclair; }
+  .btn-sec { @apply btn border border-ligne bg-white text-brun hover:border-or; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .etiquette { @apply text-xs font-semibold uppercase tracking-wider text-muted; }
+  .tableau { @apply w-full text-sm; }
+  .tableau th { @apply border-b border-ligne py-2 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-muted; }
+  .tableau td { @apply border-b border-ligne/70 py-2.5 pr-3 align-top; }
+  .source-terrain { @apply badge bg-vertclair text-vert; }
+  .source-hypothese { @apply badge bg-ambreclair text-ambre; }
+}
