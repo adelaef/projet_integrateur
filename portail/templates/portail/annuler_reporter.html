@@ -1,0 +1,31 @@
+{% extends "portail/base.html" %}
+{% block title %}Annuler ou reporter {{ c.reference }}{% endblock %}
+{% block content %}
+<p class="etiquette">{{ c.reference }} · v{{ c.version }} · J-{{ c.jours_avant }}</p>
+<h1 class="mt-1 text-3xl font-semibold">Annuler ou reporter : {{ c.titre }}</h1>
+<p class="mt-1 text-muted">Actuellement le <b>{{ c.date_evenement|date:"l j F Y" }}</b>, {{ c.nb_convives }} convives · {{ c.get_statut_display }}.</p>
+{% if not possible %}
+<div class="carte mt-5">
+  <p>Cette commande ne peut pas être annulée ni reportée ({{ c.get_statut_display|lower }}).{% if c.statut == "en_modification" %} Terminez d'abord la modification en cours.{% endif %}</p>
+  <a href="{% url 'portail:commande' c.pk %}" class="btn-sec mt-3">Retour au dossier</a>
+</div>
+{% else %}
+<div class="mt-5 grid gap-5 lg:grid-cols-2">
+  <form method="post" class="carte h-fit space-y-4">
+    {% csrf_token %}
+    <h2 class="text-xl font-semibold">Reporter</h2>
+    <p class="text-sm text-muted">L'ancienne date reste dans l'historique.{% if c.statut == "confirmee" %} Nouvelle version, Odoo et Shyfter mis à jour, départements et client prévenus. Les présences déjà données sont à reconfirmer.{% endif %}</p>
+    {% include "portail/_champ.html" with f=report.nouvelle_date %}
+    {% include "portail/_champ.html" with f=report.motif %}
+    <button name="action" value="reporter" class="btn-or w-full">Reporter à cette date</button>
+  </form>
+  <form method="post" class="carte h-fit space-y-4 border-rouge/40">
+    {% csrf_token %}
+    <h2 class="text-xl font-semibold">Annuler</h2>
+    <p class="text-sm text-muted">L'événement disparaît des écrans de la cuisine, du magasin, de la RH et de l'événementiel. Odoo, Shyfter, l'équipe et le client sont prévenus.</p>
+    {% include "portail/_champ.html" with f=annulation.motif %}
+    <button name="action" value="annuler" class="btn-ko w-full">Annuler la commande</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

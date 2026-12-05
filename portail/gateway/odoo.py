@@ -91,6 +91,12 @@ class OdooGateway(MockGateway):
             self.execute("sale.order.line", "write", line_ids, {"product_uom_qty": commande.nb_convives})
         self.tracer(commande, "odoo", f"Quantité mise à jour dans Odoo (v{commande.version})", motif)
 
+    def annuler_commande(self, commande, motif):
+        # Pas encore testé contre un vrai Odoo 18 (sprint 2) : le contexte évite l'assistant d'e-mail.
+        self.execute("sale.order", "action_cancel", [self._order_id(commande)],
+                     context={"disable_cancel_warning": True})
+        self.tracer(commande, "odoo", "Commande annulée dans Odoo", f"{commande.odoo_ref} · {motif}")
+
     def creer_facture(self, commande):
         # Les méthodes privées (_create_invoices) sont fermées au RPC : on passe par l'assistant standard.
         order_id = self._order_id(commande)

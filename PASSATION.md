@@ -32,7 +32,7 @@ Document à donner tel quel au début d'une nouvelle session (humaine ou Claude)
 | Actions en moins de 3 clics | Accueil → action → bouton |
 | La configuration est pour l'admin, à la fin | Page `/admin` séparée, invisible dans les écrans métier |
 | Ne pas mélanger les rôles | Chaque écran est réservé à son rôle (un test le vérifie) |
-| Les autres groupes ont des applis qui marchent, avec règles et tableau de bord | Règles réelles, accords, tableau de bord de la direction, 24 tests |
+| Les autres groupes ont des applis qui marchent, avec règles et tableau de bord | Règles réelles, accords, tableau de bord de la direction, 31 tests |
 | Odoo est « très imparfait » pour ce client : montrer ce qu'il apporte | Correspondance Odoo / OCA dans le README, connecteur prêt |
 | Les risques ne se limitent pas aux coûts | **Encore à faire** : grille des risques (voir §5) |
 | Tester par jeu de rôle et avec une personne peu à l'aise avec le numérique | **Encore à faire** : protocole de test (voir §5) |
@@ -57,7 +57,8 @@ Un portail **Django 5.1 + HTMX + Tailwind**. Le code est dans ce dossier, avec u
 | UC12, la collectivité encode ses effectifs | ❌ sprint 2 | — |
 
 - **Captures :** `docs/captures/01…23` (bureau et mobile).
-- **Tests :** `python manage.py test portail`, 24 tests qui passent.
+- **Ajouté le 05/12 :** COM-02, retrouver un dossier (Commandes → recherche et filtres) ; COM-05, annuler ou reporter (fiche commande → « Annuler ou reporter »).
+- **Tests :** `python manage.py test portail`, 31 tests qui passent.
 
 ## 3. Où est quoi dans le code
 
@@ -99,7 +100,7 @@ render.yaml                 mise en ligne gratuite de la démo
 
 ### Avant lundi 07/12
 
-- [ ] **Pousser le code sur GitHub.**
+- [x] **Pousser le code sur GitHub** (fait le 05/12, https://github.com/adelaef/projet_integrateur).
   1. Sur https://claude.ai/connect-github, installer l'application GitHub de Claude sur `adelaef/projet_integrateur`.
   2. Dans une nouvelle session, demander « attache adelaef/projet_integrateur et pousse ».
   3. Ou le faire soi-même depuis le zip : `git remote add origin https://github.com/adelaef/projet_integrateur.git && git push -u origin main`.

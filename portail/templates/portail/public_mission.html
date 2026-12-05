@@ -25,7 +25,11 @@
       <p><b>{{ c.nb_vegetariens }} végétariens</b></p>
       {% if c.allergies %}<p>{{ c.allergies }}</p>{% endif %}
     </section>
+    {% if c.statut == "annulee" %}
+    <div class="rounded-xl bg-rougeclair px-4 py-3 font-semibold text-rouge">Événement annulé : tu n'as rien à faire. Merci !</div>
+    {% else %}
     <div id="reponse">{% include "portail/_mission_reponse.html" %}</div>
+    {% endif %}
     <a href="tel:+3200000000" class="btn-sec w-full">Appeler le responsable</a>
   </div>
 </div>

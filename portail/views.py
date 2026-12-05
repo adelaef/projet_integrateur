@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import rules, services
-from .forms import DemandeForm, ModificationForm
+from .forms import AnnulationForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
 from .models import Accord, Commande, JournalIntegration, Mission, Modification
 from .roles import ROLES, role_courant
 
@@ -78,10 +78,13 @@ def choisir_role(request):
 
 @role_requis()
 def commandes(request):
-    qs = Commande.objects.select_related("client", "formule").exclude(statut=Commande.ANNULEE)
+    """COM-02 : retrouver un dossier (recherche, statut, période)."""
+    form = RechercheForm(request.GET or None)
+    qs = form.filtrer(Commande.objects.select_related("client", "formule"))
     if role_courant(request) == "evenementiel":
         qs = qs.filter(statut__in=ACTIVES)
-    return render(request, "portail/commandes.html", {"commandes": qs})
+    return render(request, "portail/commandes.html", {
+        "commandes": qs, "form": form, "filtre": any(request.GET.get(k) for k in ("q", "statut", "du", "au"))})
 
 
 @role_requis()
@@ -189,6 +192,36 @@ def appliquer(request, pk):
         messages.success(request, f"Version v{m.commande.version} confirmée : production, matériel, "
                                   "planning et fiches mission sont à jour. Le client est prévenu.")
     return redirect("portail:commande", pk=m.commande_id)
+
+
+@role_requis("commercial")
+def annuler_reporter(request, pk):
+    """COM-05 : le report garde l'ancienne date dans l'historique ; l'annulation est distincte."""
+    c = get_object_or_404(Commande, pk=pk)
+    action = request.POST.get("action")
+    report = ReportForm(request.POST if action == "reporter" else None,
+                        initial={"nouvelle_date": c.date_evenement})
+    annulation = AnnulationForm(request.POST if action == "annuler" else None)
+    if request.method == "POST":
+        form = report if action == "reporter" else annulation
+        if form.is_valid():
+            try:
+                if action == "reporter":
+                    n = services.reporter_commande(c, form.cleaned_data["nouvelle_date"],
+                                                   form.cleaned_data["motif"], par="commercial")
+                    messages.success(request, f"{c.reference} reportée au {c.date_evenement:%d/%m/%Y}. "
+                                              "Départements et client prévenus"
+                                              + (f", {n} fiche(s) mission à renvoyer par la RH." if n else "."))
+                else:
+                    services.annuler_commande(c, form.cleaned_data["motif"], par="commercial")
+                    messages.success(request, f"{c.reference} annulée. Odoo, Shyfter, l'équipe et le client sont prévenus.")
+            except ValueError as e:
+                messages.error(request, str(e))
+            else:
+                return redirect("portail:commande", pk=c.pk)
+    return render(request, "portail/annuler_reporter.html", {
+        "c": c, "report": report, "annulation": annulation,
+        "possible": c.statut in services.ANNULABLES})
 
 
 # --- Accords par département -------------------------------------------------------------------

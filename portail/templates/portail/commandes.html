@@ -2,6 +2,17 @@
 {% block title %}Commandes{% endblock %}
 {% block content %}
 <h1 class="text-3xl font-semibold">{% if role == "evenementiel" %}Mes événements{% else %}Commandes{% endif %}</h1>
+<form method="get" class="carte mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
+  {% include "portail/_champ.html" with f=form.q %}
+  {% include "portail/_champ.html" with f=form.statut %}
+  {% include "portail/_champ.html" with f=form.du %}
+  {% include "portail/_champ.html" with f=form.au %}
+  <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+    <button class="btn-primaire">Rechercher</button>
+    {% if filtre %}<a href="{% url 'portail:commandes' %}" class="btn-sec">Effacer les filtres</a>
+    <span class="text-sm text-muted">{{ commandes|length }} dossier{{ commandes|length|pluralize }}</span>{% endif %}
+  </div>
+</form>
 <div class="carte mt-5 overflow-x-auto">
 <table class="tableau">
   <thead><tr><th>Réf.</th><th>Événement</th><th>Date</th><th>Convives</th><th>Statut</th><th></th></tr></thead>
@@ -15,7 +26,7 @@
     <td><span class="badge {{ c.statut|couleur_statut }}">{{ c.get_statut_display }}</span>{% if c.version > 1 %} <span class="text-xs text-muted">v{{ c.version }}</span>{% endif %}</td>
     <td class="text-right">{% if role == "commercial" and c.statut == "confirmee" %}<a class="btn-sec !min-h-[36px] text-sm" href="{% url 'portail:modifier' c.pk %}">Modifier</a>{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="6" class="text-muted">Aucune commande.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="6" class="text-muted">{% if filtre %}Aucun dossier ne correspond à la recherche.{% else %}Aucune commande.{% endif %}</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

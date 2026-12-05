@@ -14,6 +14,7 @@ urlpatterns = [
     path("commandes/<int:pk>/envoyer-devis/", views.envoyer_devis, name="envoyer_devis"),
     path("commandes/<int:pk>/confirmer/", views.confirmer, name="confirmer"),
     path("commandes/<int:pk>/affecter/", views.rh_affecter, name="rh_affecter"),
+    path("commandes/<int:pk>/annuler-reporter/", views.annuler_reporter, name="annuler_reporter"),
     path("commandes/<int:pk>/facturer/", views.facturer, name="facturer"),
     path("demande/", views.demande_nouvelle, name="demande_nouvelle"),
     path("commercial/devis/", views.commercial_devis, name="commercial_devis"),

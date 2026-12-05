@@ -24,6 +24,9 @@ class MockGateway(BaseGateway):
         self.tracer(commande, "odoo", f"Nouvelle révision v{commande.version} (OCA sale_order_revision)",
                     f"{commande.nb_convives} convives · {motif}")
 
+    def annuler_commande(self, commande, motif):
+        self.tracer(commande, "odoo", "Commande annulée (action_cancel)", f"{commande.odoo_ref} · {motif}")
+
     def creer_facture(self, commande):
         ref = f"FAC/{commande.date_evenement.year}/{commande.pk:05d}"
         if commande.client.peppol_id:

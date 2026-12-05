@@ -30,7 +30,7 @@ def besoins(commande, nb=None):
 def _version(commande, motif, auteur):
     CommandeVersion.objects.create(
         commande=commande, numero=commande.version, nb_convives=commande.nb_convives,
-        montant_htva=commande.montant_htva, motif=motif, auteur=auteur)
+        date_evenement=commande.date_evenement, montant_htva=commande.montant_htva, motif=motif, auteur=auteur)
 
 
 # UC1 — Enregistrer une demande
@@ -242,3 +242,62 @@ def facturer(commande):
     commande.statut = Commande.FACTUREE
     commande.save(update_fields=["facture_ref", "facture_canal", "statut"])
     return ref, canal
+
+
+# COM-05 — Annuler ou reporter (une modification en cours doit d'abord être close)
+ANNULABLES = [Commande.DEMANDE, Commande.DEVIS, Commande.CONFIRMEE]
+
+
+def _verifier(commande, motif):
+    if commande.statut not in ANNULABLES:
+        raise ValueError("Seule une demande, un devis ou une commande confirmée sans modification en cours "
+                         "peut être annulée ou reportée.")
+    if not motif.strip():
+        raise ValueError("Le motif est obligatoire : il reste dans l'historique.")
+
+
+@transaction.atomic
+def annuler_commande(commande, motif, par):
+    _verifier(commande, motif)
+    etait_confirmee = commande.statut == Commande.CONFIRMEE
+    commande.statut = Commande.ANNULEE
+    if etait_confirmee:
+        commande.version += 1
+    commande.save(update_fields=["statut", "version"])
+    gw = get_gateway()
+    gw.annuler_commande(commande, motif)
+    if etait_confirmee:
+        _version(commande, f"Annulée · {motif}", ROLES_LABEL.get(par, par))
+        gw.tracer(commande, "shyfter", "Besoin en personnel annulé dans Shyfter", motif)
+        for m in commande.missions.exclude(statut__in=[Mission.A_ENVOYER, Mission.DECLINEE]):
+            gw.tracer(commande, "message", f"Annulation envoyée à {m.personne}", "SMS / WhatsApp")
+        gw.tracer(commande, "portail", "Départements prévenus de l'annulation",
+                  "Cuisine, Magasin, RH et Événementiel ne voient plus l'événement.")
+    gw.tracer(commande, "email", "Client prévenu de l'annulation", motif)
+
+
+@transaction.atomic
+def reporter_commande(commande, nouvelle_date, motif, par):
+    _verifier(commande, motif)
+    ancienne = commande.date_evenement
+    if nouvelle_date == ancienne:
+        raise ValueError("La nouvelle date est identique à l'ancienne.")
+    commande.date_evenement = nouvelle_date
+    texte = f"Report du {ancienne:%d/%m/%Y} au {nouvelle_date:%d/%m/%Y} · {motif}"
+    gw = get_gateway()
+    if commande.statut != Commande.CONFIRMEE:
+        commande.save(update_fields=["date_evenement"])
+        gw.tracer(commande, "odoo", "Date du devis mise à jour", texte)
+        return 0
+    commande.version += 1
+    commande.save(update_fields=["date_evenement", "version"])
+    _version(commande, texte, ROLES_LABEL.get(par, par))
+    gw.reviser_commande(commande, texte)
+    # Les présences données pour l'ancienne date ne valent plus : la RH renvoie les fiches mission.
+    a_renvoyer = commande.missions.filter(statut__in=[Mission.ENVOYEE, Mission.CONFIRMEE]).update(
+        statut=Mission.A_ENVOYER, repondu_le=None)
+    transmettre_personnel(commande)
+    gw.tracer(commande, "portail", "Préparatifs à réexaminer pour la nouvelle date",
+              f"Cuisine, Magasin, RH et Événementiel prévenus · {a_renvoyer} fiche(s) mission à renvoyer")
+    gw.tracer(commande, "email", "Client prévenu du report", f"Devis v{commande.version}")
+    return a_renvoyer

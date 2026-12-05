@@ -33,6 +33,9 @@ class BaseGateway:
     def reviser_commande(self, commande, motif):
         raise NotImplementedError
 
+    def annuler_commande(self, commande, motif):
+        raise NotImplementedError
+
     def creer_facture(self, commande):
         raise NotImplementedError
 

@@ -1,5 +1,7 @@
 """Tests des flux de bout en bout (scénario de la démo : mariage 120 → 150 à J-9)."""
 
+from datetime import timedelta
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -114,3 +116,67 @@ class ScenarioTest(TestCase):
         r = self.client.get(reverse("portail:apercu", args=[self.mariage.pk]), {"nb_apres": 150})
         self.assertContains(r, "120 → 150")
         self.assertContains(r, "Baguettes")
+
+
+class RetrouverAnnulerReporterTest(TestCase):
+    """COM-02 (retrouver un dossier) et COM-05 (annuler ou reporter)."""
+
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+        self.mariage = Commande.objects.get(titre="Mariage Lambert-Moreau")
+        self.client.post(reverse("portail:choisir_role"), {"role": "commercial"})
+
+    def _liste(self, **params):
+        return list(self.client.get(reverse("portail:commandes"), params).context["commandes"])
+
+    def test_recherche_par_client_reference_et_statut(self):
+        self.assertEqual(self._liste(q="lambert"), [self.mariage])
+        self.assertEqual(self._liste(q=self.mariage.reference), [self.mariage])
+        self.assertEqual({c.statut for c in self._liste(statut=Commande.DEVIS)}, {Commande.DEVIS})
+
+    def test_filtre_par_periode(self):
+        d = self.mariage.date_evenement
+        self.assertEqual(self._liste(du=d.isoformat(), au=d.isoformat()), [self.mariage])
+
+    def test_report_garde_l_ancienne_date(self):
+        ancienne = self.mariage.date_evenement
+        nouvelle = ancienne + timedelta(days=14)
+        n = services.reporter_commande(self.mariage, nouvelle, "Salle indisponible", par="commercial")
+        c = Commande.objects.get(pk=self.mariage.pk)
+        self.assertEqual((c.date_evenement, c.version, c.statut), (nouvelle, 2, Commande.CONFIRMEE))
+        self.assertEqual(c.versions.get(numero=1).date_evenement, ancienne)
+        self.assertIn(f"{ancienne:%d/%m/%Y}", c.versions.get(numero=2).motif)
+        # Les présences données pour l'ancienne date sont à reconfirmer
+        self.assertGreater(n, 0)
+        self.assertFalse(c.missions.filter(statut__in=[Mission.ENVOYEE, Mission.CONFIRMEE]).exists())
+
+    def test_annulation_distincte_et_motivee(self):
+        with self.assertRaises(ValueError):
+            services.annuler_commande(self.mariage, "  ", par="commercial")
+        services.annuler_commande(self.mariage, "Mariage reporté sine die", par="commercial")
+        c = Commande.objects.get(pk=self.mariage.pk)
+        self.assertEqual(c.statut, Commande.ANNULEE)
+        self.assertNotIn(c, self._liste())
+        self.assertIn(c, self._liste(statut=Commande.ANNULEE))
+        self.assertTrue(c.journal.filter(systeme="shyfter", action__contains="annulé").exists())
+        m = c.missions.filter(statut=Mission.CONFIRMEE).first()
+        self.assertContains(self.client.get(reverse("portail:mission", args=[m.token])), "Événement annulé")
+
+    def test_pas_pendant_une_modification(self):
+        services.demander_modification(self.mariage, 150, "", par="commercial")
+        with self.assertRaises(ValueError):
+            services.reporter_commande(Commande.objects.get(pk=self.mariage.pk),
+                                       self.mariage.date_evenement + timedelta(days=7), "x", par="commercial")
+
+    def test_parcours_http_report(self):
+        url = reverse("portail:annuler_reporter", args=[self.mariage.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        nouvelle = self.mariage.date_evenement + timedelta(days=7)
+        r = self.client.post(url, {"action": "reporter", "nouvelle_date": nouvelle.isoformat(), "motif": "Météo"})
+        self.assertRedirects(r, reverse("portail:commande", args=[self.mariage.pk]))
+        self.assertEqual(Commande.objects.get(pk=self.mariage.pk).date_evenement, nouvelle)
+
+    def test_reserve_au_commercial(self):
+        self.client.post(reverse("portail:choisir_role"), {"role": "cuisine"})
+        r = self.client.get(reverse("portail:annuler_reporter", args=[self.mariage.pk]))
+        self.assertRedirects(r, reverse("portail:accueil"))

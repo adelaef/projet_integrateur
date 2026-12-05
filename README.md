@@ -25,7 +25,7 @@ Ouvrir http://localhost:8000, choisir un rôle.
 Configuration (règles, formules) : http://localhost:8000/admin (identifiant `admin`, mot de passe `admin-demo`).
 Avant chaque démo : `python manage.py seed_demo --reset`.
 
-Tests : `python manage.py test portail` (24 tests : règles, flux complets, séparation des rôles).
+Tests : `python manage.py test portail` (31 tests : règles, flux complets, séparation des rôles, recherche, annulation et report).
 
 ## Le scénario de démonstration (flux 4 du dossier)
 
@@ -39,6 +39,8 @@ Tests : `python manage.py test portail` (24 tests : règles, flux complets, sép
 | 6 | Externe | Ouvre le lien sur son téléphone, sans compte : « Je confirme » / « Je ne peux pas » | `21`, `22` |
 
 Autres flux couverts : demande → devis → acceptation du client **par lien** (UC1-3),
+recherche d'un dossier par référence, client, statut ou période (COM-02), annulation ou report motivé
+avec l'ancienne date gardée dans l'historique (COM-05),
 production et achats de la semaine (UC5), matériel à préparer, facturation Peppol (UC10),
 activité de la direction (UC11).
 
@@ -99,6 +101,7 @@ Toutes les hypothèses sont modifiables dans l'admin (« Paramètres des règles
 - Le rôle se choisit dans un menu : en production il viendrait du compte (Django auth / groupes).
 - Les connecteurs Shyfter et SMS sont simulés : il faut les clés d'API du client.
 - Les règles autres que les baguettes sont des hypothèses.
+- Un report s'applique directement (sans circuit d'accord des départements) : hypothèse à valider.
 - Pas de gestion des paiements ni des acomptes (Odoo s'en charge : `prepayment_percent`).
 - Hébergement de démo gratuit (Render) : la base est remise à zéro au redéploiement.
 

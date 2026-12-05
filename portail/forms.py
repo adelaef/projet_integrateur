@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import Client, Commande, Formule
@@ -35,7 +36,7 @@ class DemandeForm(StyledMixin, forms.ModelForm):
             "notes": "Remarques",
         }
         widgets = {
-            "date_evenement": forms.DateInput(attrs={"type": "date"}),
+            "date_evenement": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "heure_debut": forms.TimeInput(attrs={"type": "time"}),
             "notes": forms.Textarea(attrs={"rows": 2}),
         }
@@ -62,3 +63,47 @@ class DemandeForm(StyledMixin, forms.ModelForm):
 class ModificationForm(StyledMixin, forms.Form):
     nb_apres = forms.IntegerField(label="Nouveau nombre de convives", min_value=1, max_value=5000)
     motif = forms.CharField(label="Motif (optionnel)", max_length=200, required=False)
+
+
+class RechercheForm(StyledMixin, forms.Form):
+    """COM-02 : retrouver un dossier par référence ou client, filtrer par date et statut."""
+
+    EN_COURS, TOUTES = "", "toutes"
+    q = forms.CharField(label="Référence, client ou intitulé", required=False, max_length=80)
+    statut = forms.ChoiceField(label="Statut", required=False,
+                               choices=[(EN_COURS, "En cours (hors annulées)"), (TOUTES, "Toutes")]
+                               + Commande.STATUTS)
+    du = forms.DateField(label="Du", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    au = forms.DateField(label="Au", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    def filtrer(self, qs):
+        if not self.is_valid():
+            return qs.exclude(statut=Commande.ANNULEE)
+        d = self.cleaned_data
+        if d["q"]:
+            qs = qs.filter(Q(reference__icontains=d["q"]) | Q(client__nom__icontains=d["q"])
+                           | Q(titre__icontains=d["q"]))
+        if d["statut"] == self.EN_COURS:
+            qs = qs.exclude(statut=Commande.ANNULEE)
+        elif d["statut"] != self.TOUTES:
+            qs = qs.filter(statut=d["statut"])
+        if d["du"]:
+            qs = qs.filter(date_evenement__gte=d["du"])
+        if d["au"]:
+            qs = qs.filter(date_evenement__lte=d["au"])
+        return qs
+
+
+class ReportForm(StyledMixin, forms.Form):
+    nouvelle_date = forms.DateField(label="Nouvelle date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    motif = forms.CharField(label="Motif", max_length=150)
+
+    def clean_nouvelle_date(self):
+        d = self.cleaned_data["nouvelle_date"]
+        if d < timezone.localdate() + timedelta(days=2):
+            raise forms.ValidationError("La nouvelle date doit être au moins à J+2.")
+        return d
+
+
+class AnnulationForm(StyledMixin, forms.Form):
+    motif = forms.CharField(label="Motif de l'annulation", max_length=150)

@@ -179,6 +179,7 @@ class CommandeVersion(models.Model):
     commande = models.ForeignKey(Commande, on_delete=models.CASCADE, related_name="versions")
     numero = models.PositiveIntegerField()
     nb_convives = models.PositiveIntegerField()
+    date_evenement = models.DateField(null=True, blank=True)
     montant_htva = models.DecimalField(max_digits=10, decimal_places=2)
     motif = models.CharField(max_length=200)
     auteur = models.CharField(max_length=40)
