@@ -118,12 +118,7 @@ render.yaml                 mise en ligne gratuite de la démo
   - Le RGPD.
   - La panne d'Internet le jour d'un événement.
 - [ ] **Protocole de test :** jeu de rôle avec les 6 membres, et un test avec une personne peu à l'aise avec le numérique (fiche mission sur téléphone).
-- [ ] **Brancher un vrai Odoo 18 :**
-  1. `docker compose -f docker-compose.odoo.yml up -d`.
-  2. Créer une clé d'API.
-  3. Lancer le portail avec `ERP_GATEWAY=odoo`.
-  4. Tester `portail/gateway/odoo.py` : création du devis, confirmation, quantité, facture.
-- [ ] Installer les modules OCA (branche 18.0) : `sale_order_revision`, `sale_exception`, `base_tier_validation`, `sale_tier_validation`, `mrp_bom_line_formula_quantity`.
+- [x] **Brancher un vrai Odoo 18 avec les modules OCA** (fait le 06/12) : `scripts/odoo_local.ps1` installe tout (Docker, sources OCA, base `traiteur`, `manage.py setup_odoo`, `seed_demo --reset`). Portail lancé avec `ERP_GATEWAY=odoo` ; scénario complet vérifié (devis, confirmation, révision `-01`, accords par département via `base_tier_validation`, arbitrage direction, fabrication des baguettes recalculée, facture, report `-02`, annulation avec fabrications annulées). Les tests (31) restent sur la passerelle simulée. Limite : les appels Odoo se font dans la transaction Django, donc un échec en cours peut laisser Odoo partiellement modifié.
 - [ ] UC12 : la collectivité encode ses effectifs par lien, et la cuisine est recalculée.
 - [ ] Choix des sortes de sandwichs par formule. Aujourd'hui, les 4 garnitures sont fixes.
 - [ ] Vraie connexion par compte : Django auth avec un groupe par rôle, à la place du menu des rôles.

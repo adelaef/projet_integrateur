@@ -27,6 +27,24 @@ class MockGateway(BaseGateway):
     def annuler_commande(self, commande, motif):
         self.tracer(commande, "odoo", "Commande annulée (action_cancel)", f"{commande.odoo_ref} · {motif}")
 
+    def ouvrir_modification(self, commande, modif, departements):
+        self.tracer(commande, "odoo", "Révision ouverte (OCA sale_order_revision)",
+                    f"{modif.nb_avant} → {modif.nb_apres} convives · accords demandés (OCA tier validation)")
+        return None
+
+    def decider_accord(self, accord):
+        pass
+
+    def arbitrer(self, modif, accepte, commentaire):
+        pass
+
+    def reporter(self, commande, motif):
+        self.tracer(commande, "odoo", "Report : nouvelle révision (OCA sale_order_revision)", motif)
+        return None
+
+    def changer_date_devis(self, commande, motif):
+        self.tracer(commande, "odoo", "Date du devis mise à jour", motif)
+
     def creer_facture(self, commande):
         ref = f"FAC/{commande.date_evenement.year}/{commande.pk:05d}"
         if commande.client.peppol_id:

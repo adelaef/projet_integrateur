@@ -5,3 +5,5 @@ staticfiles/
 node_modules
 .env
 .venv/
+oca-src/
+oca-addons/

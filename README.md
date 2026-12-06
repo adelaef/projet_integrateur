@@ -62,8 +62,12 @@ activité de la direction (UC11).
 
 - `ERP_GATEWAY=mock` (défaut) : tous les appels sont **simulés** et visibles dans « Journal des échanges ».
 - `ERP_GATEWAY=odoo` : `portail/gateway/odoo.py` parle à un Odoo 18 en JSON-RPC
-  (`ODOO_URL`, `ODOO_DB`, `ODOO_USER`, `ODOO_API_KEY`). Un Odoo 18 Community local se lance avec
-  `docker compose -f docker-compose.odoo.yml up -d` (sprint 2).
+  (`ODOO_URL`, `ODOO_DB`, `ODOO_USER`, `ODOO_API_KEY`). Mode « vrai Odoo » (Odoo 18 Community +
+  modules OCA, Docker Desktop requis) : `powershell -ExecutionPolicy Bypass -File scripts\odoo_local.ps1`
+  installe tout (sources OCA, base `traiteur`, `setup_odoo`, `seed_demo`), puis
+  `$env:ERP_GATEWAY='odoo'; .venv\Scripts\python manage.py runserver`. Chaque fiche commande a un lien
+  « voir dans Odoo ». Comptes Odoo de démo : `admin`/`admin`, et `cuisine`, `magasin`, `rh`,
+  `evenementiel`, `direction` (mot de passe `demo-<login>`). Les tests restent sur la passerelle simulée.
 - Les externes et les clients reçoivent un **lien avec un jeton unique** (UUID) : pas de compte, pas de mot de passe.
 
 ### Correspondance avec Odoo et l'OCA (cible)

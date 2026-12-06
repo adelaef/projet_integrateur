@@ -3,7 +3,7 @@
 {% block content %}
 <div class="flex flex-wrap items-start justify-between gap-4">
   <div>
-    <p class="etiquette">{{ c.reference }} · Odoo {{ c.odoo_ref|default:"—" }} · version {{ c.version }}</p>
+    <p class="etiquette">{{ c.reference }} · Odoo {% if url_odoo %}<a class="underline" href="{{ url_odoo }}" target="_blank" rel="noopener">{{ c.odoo_ref }} · voir dans Odoo ↗</a>{% else %}{{ c.odoo_ref|default:"—" }}{% endif %} · version {{ c.version }}</p>
     <h1 class="mt-1 text-3xl font-semibold">{{ c.titre }}</h1>
     <p class="mt-1 text-muted">{{ c.client }} · {{ c.get_type_evenement_display }}</p>
   </div>

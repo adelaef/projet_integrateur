@@ -93,9 +93,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Connecteur ERP : "mock" (simulé, par défaut) ou "odoo" (Odoo 18 réel en JSON-RPC).
 ERP_GATEWAY = os.environ.get("ERP_GATEWAY", "mock")
 ODOO_URL = os.environ.get("ODOO_URL", "http://localhost:8069")
-ODOO_DB = os.environ.get("ODOO_DB", "odoo")
+# Valeurs par défaut = l'Odoo de démo local (docker-compose.odoo.yml + setup_odoo), données fictives.
+ODOO_DB = os.environ.get("ODOO_DB", "traiteur")
 ODOO_USER = os.environ.get("ODOO_USER", "admin")
-ODOO_API_KEY = os.environ.get("ODOO_API_KEY", "")
+ODOO_API_KEY = os.environ.get("ODOO_API_KEY", "admin")
+ODOO_DEMO_PASSWORD_PREFIX = os.environ.get("ODOO_DEMO_PASSWORD_PREFIX", "demo-")
+ODOO_PUBLIC_URL = os.environ.get("ODOO_PUBLIC_URL", ODOO_URL)
 
 # Adresse publique utilisée pour fabriquer les liens envoyés aux externes et aux clients.
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL") or (

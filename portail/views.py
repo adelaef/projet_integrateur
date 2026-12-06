@@ -98,7 +98,18 @@ def commande_detail(request, pk):
         "c": c, "par_dept": dict(par_dept), "modif": c.modification_en_cours,
         "couverture": services.couverture_personnel(c) if c.statut in ACTIVES else None,
         "journal": c.journal.all()[:15],
+        "url_odoo": _url_odoo(c),
     })
+
+
+def _url_odoo(commande):
+    """Lien vers la commande dans Odoo (None avec la passerelle simulée ou si Odoo ne répond pas)."""
+    if not commande.odoo_ref:
+        return None
+    try:
+        return services.get_gateway().url_commande(commande)
+    except Exception:  # la fiche doit rester lisible même si Odoo est arrêté
+        return None
 
 
 # --- Commercial ---------------------------------------------------------------------------

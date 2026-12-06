@@ -36,6 +36,25 @@ class BaseGateway:
     def annuler_commande(self, commande, motif):
         raise NotImplementedError
 
+    # Modification tardive : révision + circuit d'accord (OCA) ; retournent la nouvelle référence ou None
+    def ouvrir_modification(self, commande, modif, departements):
+        raise NotImplementedError
+
+    def decider_accord(self, accord):
+        raise NotImplementedError
+
+    def arbitrer(self, modif, accepte, commentaire):
+        raise NotImplementedError
+
+    def reporter(self, commande, motif):
+        raise NotImplementedError
+
+    def changer_date_devis(self, commande, motif):
+        raise NotImplementedError
+
+    def url_commande(self, commande):
+        return None
+
     def creer_facture(self, commande):
         raise NotImplementedError
 

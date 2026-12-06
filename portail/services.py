@@ -99,7 +99,8 @@ def demander_modification(commande, nb_apres, motif, par):
     for d in depts:
         Accord.objects.create(modification=modif, departement=d)
     commande.statut = Commande.MODIF
-    commande.save(update_fields=["statut"])
+    commande.odoo_ref = get_gateway().ouvrir_modification(commande, modif, depts) or commande.odoo_ref
+    commande.save(update_fields=["statut", "odoo_ref"])
     get_gateway().tracer(commande, "portail", "Modification demandée",
                          f"{modif.nb_avant} → {modif.nb_apres} · accords demandés : "
                          + ", ".join(rules.DEPARTEMENTS[d] for d in depts))
@@ -128,6 +129,7 @@ def decider_accord(accord, accepte, commentaire=""):
     accord.commentaire = commentaire
     accord.decide_le = timezone.now()
     accord.save()
+    get_gateway().decider_accord(accord)
     get_gateway().tracer(accord.modification.commande, "portail",
                          f"{accord.get_departement_display()} : {accord.get_decision_display().lower()}",
                          commentaire)
@@ -139,6 +141,7 @@ def arbitrer(modif, accepte, commentaire=""):
     if modif.statut != Modification.A_ARBITRER:
         raise ValueError("Cette modification n'est pas à arbitrer.")
     modif.decision_direction = commentaire or ("Acceptée par la direction" if accepte else "Refusée")
+    get_gateway().arbitrer(modif, accepte, commentaire)
     if accepte:
         modif.statut = Modification.PRETE
         modif.save(update_fields=["statut", "decision_direction"])
@@ -287,12 +290,15 @@ def reporter_commande(commande, nouvelle_date, motif, par):
     gw = get_gateway()
     if commande.statut != Commande.CONFIRMEE:
         commande.save(update_fields=["date_evenement"])
-        gw.tracer(commande, "odoo", "Date du devis mise à jour", texte)
+        gw.changer_date_devis(commande, texte)
         return 0
     commande.version += 1
     commande.save(update_fields=["date_evenement", "version"])
     _version(commande, texte, ROLES_LABEL.get(par, par))
-    gw.reviser_commande(commande, texte)
+    ref = gw.reporter(commande, texte)
+    if ref:
+        commande.odoo_ref = ref
+        commande.save(update_fields=["odoo_ref"])
     # Les présences données pour l'ancienne date ne valent plus : la RH renvoie les fiches mission.
     a_renvoyer = commande.missions.filter(statut__in=[Mission.ENVOYEE, Mission.CONFIRMEE]).update(
         statut=Mission.A_ENVOYER, repondu_le=None)
