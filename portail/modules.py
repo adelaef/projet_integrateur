@@ -100,12 +100,14 @@ LANCEUR = [
         ("mrp_bom_line_formula_quantity", "Recettes à formule", "mrp_bom_line_formula_quantity.png", "portail:production"),
     ]),
     ("Conservé", [
-        ("shyfter", "Shyfter", "shyfter.svg", "portail:rh_besoins"),
+        ("shyfter", "Shyfter", "shyfter.png", "portail:rh_besoins"),
     ]),
     ("Notre code", [
         ("portail", "Portail métier", "portail.svg", "portail:accueil"),
     ]),
 ]
+# Icônes qui ont déjà leur propre fond arrondi : elles remplissent toute la tuile.
+PLEIN = {"shyfter"}
 # Ce que contient une app, en une ligne sous l'icône.
 DETAIL = {
     "account": "avec comptabilité belge et Peppol",
@@ -133,7 +135,41 @@ def lanceur(etats, routes_accessibles):
                 "technique": technique, "nom": nom, "icone": f"portail/apps/{icone}",
                 "detail": DETAIL.get(technique, ""), "route": route if route in routes_accessibles else None,
                 "etat": (etats or {}).get(technique), "interrupteur": technique in OPTIONNELS,
-                "actif": actif(technique, off),
+                "actif": actif(technique, off), "plein": technique in PLEIN,
             })
         groupes.append({"titre": titre, "tuiles": out})
     return groupes
+
+
+# --- Accueil = lanceur d'applications : une tuile par écran auquel le rôle a accès -------------------
+# route -> (icône, nom de l'app affiché sous le libellé)
+ICONE_ECRAN = {
+    "portail:demande_nouvelle": ("sale_management.svg", "Ventes"),
+    "portail:commercial_devis": ("sale_management.svg", "Ventes"),
+    "portail:commercial_confirmer": ("sale_management.svg", "Ventes"),
+    "portail:commandes": ("sale_management.svg", "Ventes"),
+    "portail:facturation": ("account.svg", "Facturation"),
+    "portail:achats": ("purchase.svg", "Achats"),
+    "portail:materiel": ("stock.svg", "Inventaire"),
+    "portail:production": ("mrp.svg", "Fabrication"),
+    "portail:accords": ("sale_tier_validation.png", "Accords (OCA)"),
+    "portail:arbitrages": ("sale_exception.png", "Règles CGV (OCA)"),
+    "portail:direction": ("dashboard.svg", "Tableau de bord"),
+    "portail:rh_besoins": ("shyfter.png", "Shyfter"),
+    "portail:rh_missions": ("shyfter.png", "Shyfter"),
+    "portail:modules": ("apps.svg", "Apps"),
+}
+PLEIN_FICHIERS = {"shyfter.png"}
+
+
+def tuiles_accueil(actions, direction=False):
+    """Tuiles de l'accueil pour les actions d'un rôle (déjà filtrées par modules actifs)."""
+    liste = list(actions)
+    if direction:
+        liste.append(("Applications", "portail:modules"))
+    out = []
+    for label, route in liste:
+        icone, app = ICONE_ECRAN.get(route, ("portail.svg", "Portail"))
+        out.append({"label": label, "route": route, "icone": f"portail/apps/{icone}", "app": app,
+                    "plein": icone in PLEIN_FICHIERS})
+    return out

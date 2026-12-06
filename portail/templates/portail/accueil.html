@@ -2,15 +2,19 @@
 {% block title %}{{ role_info.label }}{% endblock %}
 {% block content %}
 <p class="etiquette">Bonjour · {{ role_info.label }}</p>
-<h1 class="mt-1 text-3xl font-semibold">Que voulez-vous faire ?</h1>
+<h1 class="mt-1 text-3xl font-semibold">Vos applications</h1>
 
-<div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-  {% for label, url in actions %}
-  <a href="{% url url %}" class="carte flex min-h-[84px] items-center justify-between gap-3 no-underline transition hover:border-or hover:shadow-sm">
-    <span class="font-display text-lg font-semibold">{{ label }}</span>
-    <span aria-hidden="true" class="text-or">→</span>
-  </a>
-  {% endfor %}
+{% load static %}
+<div class="lanceur">
+  <div class="grille">
+    {% for t in tuiles %}
+    <a href="{% url t.route %}" class="tuile">
+      <span class="icone{% if t.plein %} plein{% endif %}"><img src="{% static t.icone %}" alt=""></span>
+      <span class="nom">{{ t.label }}</span>
+      <span class="det">{{ t.app }}</span>
+    </a>
+    {% endfor %}
+  </div>
 </div>
 
 <div class="mt-8 grid gap-5 lg:grid-cols-2">

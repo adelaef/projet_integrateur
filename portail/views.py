@@ -68,7 +68,8 @@ def accueil(request):
             return redirect("portail:connexion")
         return render(request, "portail/choix_role.html")
     off = catalogue_modules.desactives()
-    ctx = {"actions": [a for a in ROLES[r]["actions"] if catalogue_modules.ecran_actif(a[1], off)]}
+    actions = [a for a in ROLES[r]["actions"] if catalogue_modules.ecran_actif(a[1], off)]
+    ctx = {"actions": actions, "tuiles": catalogue_modules.tuiles_accueil(actions, direction=(r == "direction"))}
     dept = ROLES[r].get("departement")
     if dept:
         ctx["accords"] = _accords_en_attente(dept)[:3]

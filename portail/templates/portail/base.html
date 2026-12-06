@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Portail{% endblock %} · Traiteur Géraldine</title>
 <link rel="stylesheet" href="{% static 'portail/app.css' %}">
+<link rel="stylesheet" href="{% static 'portail/launcher.css' %}">
 <script src="{% static 'portail/vendor/htmx.min.js' %}" defer></script>
 </head>
 <body class="min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -25,6 +26,7 @@
       </a>
       {% if role != "client" and role != "externe" %}
       <a href="{% url 'portail:commandes' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Commandes</a>
+      <a href="{% url 'portail:modules' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Applications</a>
       {% endif %}
       {% if role_libre and not user.is_authenticated %}
       <form method="post" action="{% url 'portail:choisir_role' %}" class="flex items-center gap-2">
@@ -66,7 +68,7 @@
 </main>
 <footer class="mx-auto max-w-6xl px-4 pb-8 pt-2 text-xs text-muted">
   Prototype de cours · toutes les données sont fictives (C8) · connecteur ERP : {{ gateway_nom }}
-  {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:modules' %}" class="underline">architecture et modules</a> · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
+  {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:modules' %}" class="underline">applications</a> · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
 </footer>
 </body>
 </html>
