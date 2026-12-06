@@ -31,9 +31,35 @@ OCA = [
 ]
 
 CONSERVE = [
-    ("Shyfter", "Disponibilités et affectation des flexis : on le garde, ça évite de payer des utilisateurs Odoo pour les extras.",
+    ("shyfter", "Shyfter", "Disponibilités et affectation des flexis : on le garde, ça évite de payer des utilisateurs Odoo pour les extras.",
      "Écran RH, fiche mission par lien"),
 ]
+
+# Modules que la direction peut activer ou désactiver : l'écran correspondant apparaît ou disparaît du portail.
+OPTIONNELS = {"account": "Facturation", "purchase": "Achats", "stock": "Matériel", "mrp": "Production",
+              "shyfter": "Personnel (RH)"}
+# Ces modules suivent un autre : ils n'ont pas d'interrupteur à eux.
+SUIT = {"l10n_be": "account", "account_peppol": "account"}
+# Écran du portail -> module dont il dépend.
+ECRANS = {"portail:facturation": "account", "portail:production": "mrp", "portail:achats": "purchase",
+          "portail:materiel": "stock", "portail:rh_besoins": "shyfter", "portail:rh_missions": "shyfter"}
+
+
+def desactives():
+    """Modules désactivés par la direction (par défaut tout est actif)."""
+    from .models import ModuleChoisi
+
+    return set(ModuleChoisi.objects.filter(actif=False).values_list("technique", flat=True))
+
+
+def actif(technique, off=None):
+    technique = SUIT.get(technique, technique)
+    return technique not in (desactives() if off is None else off)
+
+
+def ecran_actif(route, off=None):
+    module = ECRANS.get(route)
+    return module is None or actif(module, off)
 
 PORTAIL = [
     ("Accueil par rôle", "2 à 4 actions par métier, sans passer par un menu de modules.", "Tous les rôles"),
@@ -45,6 +71,13 @@ PORTAIL = [
 
 def catalogue(etats):
     """Ajoute l'état d'installation (None = inconnu : connecteur simulé ou Odoo injoignable)."""
+    off = desactives()
+
     def avec_etat(lignes):
-        return [{"technique": t, "nom": n, "role": r, "ecran": e, "etat": (etats or {}).get(t)} for t, n, r, e in lignes]
-    return {"odoo": avec_etat(ODOO), "oca": avec_etat(OCA)}
+        return [{"technique": t, "nom": n, "role": r, "ecran": e, "etat": (etats or {}).get(t),
+                 "interrupteur": t in OPTIONNELS, "suit": OPTIONNELS.get(SUIT.get(t, "")),
+                 "actif": actif(t, off)} for t, n, r, e in lignes]
+
+    conserve = [{"technique": t, "nom": n, "role": r, "ecran": e, "interrupteur": t in OPTIONNELS,
+                 "actif": actif(t, off)} for t, n, r, e in CONSERVE]
+    return {"odoo": avec_etat(ODOO), "oca": avec_etat(OCA), "conserve": conserve}

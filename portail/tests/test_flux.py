@@ -3,13 +3,14 @@
 from datetime import timedelta
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from portail import services
 from portail.models import Accord, Commande, JournalIntegration, Mission, Modification
 
 
+@override_settings(PORTAIL_ROLE_LIBRE=True)
 class ScenarioTest(TestCase):
     def setUp(self):
         call_command("seed_demo", verbosity=0)
@@ -118,6 +119,7 @@ class ScenarioTest(TestCase):
         self.assertContains(r, "Baguettes")
 
 
+@override_settings(PORTAIL_ROLE_LIBRE=True)
 class RetrouverAnnulerReporterTest(TestCase):
     """COM-02 (retrouver un dossier) et COM-05 (annuler ou reporter)."""
 
@@ -182,6 +184,7 @@ class RetrouverAnnulerReporterTest(TestCase):
         self.assertRedirects(r, reverse("portail:accueil"))
 
 
+@override_settings(PORTAIL_ROLE_LIBRE=True)
 class PageModulesTest(TestCase):
     def test_page_architecture_liste_les_modules_choisis(self):
         self.client.post(reverse("portail:choisir_role"), {"role": "commercial"})
@@ -192,3 +195,62 @@ class PageModulesTest(TestCase):
 
     def test_sans_role_renvoie_a_l_accueil(self):
         self.assertRedirects(self.client.get(reverse("portail:modules")), reverse("portail:accueil"))
+
+
+class ConnexionEtModulesTest(TestCase):
+    """Connexion avec rôle issu du groupe, et choix des modules par la direction."""
+
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+
+    def _connecter(self, compte):
+        # les mots de passe de démo ne valent que si DEBUG est actif : on force la session
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.get(username=compte))
+
+    def test_sans_compte_on_est_renvoye_a_la_connexion(self):
+        self.assertRedirects(self.client.get(reverse("portail:accueil")), reverse("portail:connexion"))
+        self.assertRedirects(self.client.get(reverse("portail:commandes")), reverse("portail:connexion"))
+
+    def test_le_menu_de_role_est_inactif_sans_mode_libre(self):
+        r = self.client.post(reverse("portail:choisir_role"), {"role": "direction"})
+        self.assertRedirects(r, reverse("portail:connexion"))
+
+    def test_le_role_vient_du_groupe_du_compte(self):
+        self._connecter("cuisine")
+        r = self.client.get(reverse("portail:accueil"))
+        self.assertEqual(r.context["role"], "cuisine")
+        # un compte cuisine ne peut pas ouvrir l'écran de la direction
+        self.assertRedirects(self.client.get(reverse("portail:arbitrages")), reverse("portail:accueil"))
+
+    def test_mot_de_passe_de_demo_en_local(self):
+        with override_settings(DEBUG=True):
+            call_command("seed_demo", verbosity=0)
+        self.assertTrue(self.client.login(username="commercial", password="demo-commercial"))
+
+    def test_seule_la_direction_change_les_modules(self):
+        self._connecter("cuisine")
+        self.client.post(reverse("portail:modules"), {"technique": "account", "actif": "0"})
+        from portail.models import ModuleChoisi
+        self.assertFalse(ModuleChoisi.objects.exists())
+        self._connecter("direction")
+        self.client.post(reverse("portail:modules"), {"technique": "account", "actif": "0"})
+        self.assertFalse(ModuleChoisi.objects.get(technique="account").actif)
+
+    def test_module_indispensable_non_desactivable(self):
+        self._connecter("direction")
+        self.client.post(reverse("portail:modules"), {"technique": "sale_tier_validation", "actif": "0"})
+        from portail.models import ModuleChoisi
+        self.assertFalse(ModuleChoisi.objects.exists())
+
+    def test_module_desactive_masque_l_ecran(self):
+        self._connecter("direction")
+        self.client.post(reverse("portail:modules"), {"technique": "account", "actif": "0"})
+        self._connecter("facturation")
+        accueil = self.client.get(reverse("portail:accueil"))
+        self.assertNotContains(accueil, reverse("portail:facturation"))
+        self.assertRedirects(self.client.get(reverse("portail:facturation")), reverse("portail:accueil"))
+        self._connecter("direction")
+        self.client.post(reverse("portail:modules"), {"technique": "account", "actif": "1"})
+        self._connecter("facturation")
+        self.assertEqual(self.client.get(reverse("portail:facturation")).status_code, 200)

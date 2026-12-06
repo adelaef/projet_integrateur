@@ -1,5 +1,6 @@
 from django.conf import settings
 
+from . import modules
 from .models import Accord, Commande, Mission, Modification
 from .roles import ROLES, role_courant
 
@@ -19,7 +20,7 @@ def a_faire(role):
     elif role == "rh":
         n += Mission.objects.filter(statut__in=[Mission.A_ENVOYER, Mission.DECLINEE],
                                     commande__statut__in=[Commande.CONFIRMEE, Commande.MODIF]).count()
-    elif role == "facturation":
+    elif role == "facturation" and modules.actif("account"):
         n += Commande.objects.filter(statut=Commande.CONFIRMEE).count()
     return n
 
@@ -31,5 +32,6 @@ def role(request):
         "role_info": ROLES.get(r),
         "roles": ROLES,
         "a_faire": a_faire(r) if r else 0,
+        "role_libre": settings.PORTAIL_ROLE_LIBRE,
         "gateway_nom": "Odoo 18" if settings.ERP_GATEWAY == "odoo" else "simulé",
     }

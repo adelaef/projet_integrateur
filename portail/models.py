@@ -305,3 +305,19 @@ class JournalIntegration(models.Model):
     class Meta:
         ordering = ["-cree_le", "-id"]
         verbose_name = "journal d'intégration"
+
+
+class ModuleChoisi(models.Model):
+    """Module activé ou non pour le client (choix de la direction, écran « Architecture et modules »)."""
+
+    technique = models.CharField(max_length=60, unique=True)
+    actif = models.BooleanField(default=True)
+    modifie_par = models.CharField(max_length=150, blank=True)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "module choisi"
+        verbose_name_plural = "modules choisis"
+
+    def __str__(self):
+        return f"{self.technique} : {'actif' if self.actif else 'désactivé'}"

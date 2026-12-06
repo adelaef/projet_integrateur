@@ -13,6 +13,8 @@ une modification de commande de bout en bout.
 
 ## Lancer en local (5 minutes)
 
+Connexion : un compte par rôle (`commercial`, `cuisine`, `magasin`, `rh`, `evenementiel`, `facturation`, `direction`), mot de passe `demo-<identifiant>` en local ; `admin` / `admin-demo` agit comme la direction. La direction règle les modules sur l'écran « Architecture et modules » (pied de page).
+
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
@@ -102,7 +104,8 @@ Toutes les hypothèses sont modifiables dans l'admin (« Paramètres des règles
 
 ## Limites connues (à dire à l'oral)
 
-- Le rôle se choisit dans un menu : en production il viendrait du compte (Django auth / groupes).
+- Les comptes de démo sont fictifs (un par rôle, mot de passe `demo-<identifiant>` en local). Le menu « Qui êtes-vous ? » n'existe plus que si `PORTAIL_ROLE_LIBRE=1`.
+- Activer ou désactiver un module (Facturation, Achats, Inventaire, Fabrication, Shyfter) masque l'écran du portail ; cela ne désinstalle rien dans Odoo.
 - Les connecteurs Shyfter et SMS sont simulés : il faut les clés d'API du client.
 - Les règles autres que les baguettes sont des hypothèses.
 - Un report s'applique directement (sans circuit d'accord des départements) : hypothèse à valider.

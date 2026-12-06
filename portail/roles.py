@@ -1,8 +1,8 @@
 """Rôles du portail et leurs actions rapides (≤ 3 clics, retour PV n°8).
 
-Prototype : le rôle se choisit dans le sélecteur. En production, il viendrait
-du compte de la personne (Django auth / groupes) ; externes et clients n'ont pas
-de compte, ils reçoivent un lien signé.
+Le rôle vient du compte de la personne : un groupe Django par rôle (le groupe porte la clé du rôle).
+Le compte administrateur (superuser) agit comme la direction. Externes et clients n'ont pas
+de compte, ils reçoivent un lien signé. Mode démo sans compte : PORTAIL_ROLE_LIBRE=1 (menu de rôles).
 """
 
 ROLES = {
@@ -73,6 +73,21 @@ ROLES = {
 ROLES_INTERNES = [k for k in ROLES if k not in ("client", "externe")]
 
 
+def role_du_compte(user):
+    """Rôle d'un utilisateur connecté d'après ses groupes (None s'il n'en a aucun)."""
+    if not user.is_authenticated:
+        return None
+    noms = set(user.groups.values_list("name", flat=True))
+    for cle in ROLES_INTERNES:
+        if cle in noms:
+            return cle
+    return "direction" if user.is_superuser else None
+
+
 def role_courant(request):
-    role = request.session.get("role")
+    from django.conf import settings
+
+    role = role_du_compte(request.user)
+    if role is None and settings.PORTAIL_ROLE_LIBRE:
+        role = request.session.get("role")
     return role if role in ROLES else None

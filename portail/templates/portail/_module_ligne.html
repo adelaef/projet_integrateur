@@ -1,0 +1,17 @@
+<tr>
+  <td class="py-2 pr-3 font-semibold">{{ m.nom }}<br><span class="text-xs font-normal text-muted">{{ m.technique }}</span></td>
+  <td class="pr-3">{{ m.role }}</td>
+  <td class="pr-3">{{ m.ecran }}</td>
+  {% if not conserve %}<td class="pr-3">{% if m.etat == "installed" %}<span class="badge bg-vertclair text-vert">installé</span>{% elif m.etat %}<span class="badge bg-ambreclair text-ambre">{{ m.etat }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>{% endif %}
+  <td>
+    {% if m.interrupteur %}
+      {% if peut_modifier %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="technique" value="{{ m.technique }}">
+        <button name="actif" value="{% if m.actif %}0{% else %}1{% endif %}" class="badge {% if m.actif %}bg-vertclair text-vert{% else %}bg-rougeclair text-rouge{% endif %} !min-h-[36px] !px-3 !text-sm" aria-label="{% if m.actif %}Désactiver{% else %}Activer{% endif %} {{ m.nom }}">
+          {% if m.actif %}Actif · désactiver{% else %}Désactivé · activer{% endif %}</button>
+      </form>
+      {% else %}<span class="badge {% if m.actif %}bg-vertclair text-vert{% else %}bg-rougeclair text-rouge{% endif %}">{% if m.actif %}Actif{% else %}Désactivé{% endif %}</span>{% endif %}
+    {% elif m.suit %}<span class="text-xs text-muted">suit « {{ m.suit }} »</span>
+    {% else %}<span class="text-xs text-muted">indispensable</span>{% endif %}
+  </td>
+</tr>

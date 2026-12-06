@@ -10,10 +10,12 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from portail import services
+from portail.roles import ROLES_INTERNES
 from portail.models import Client, Commande, Formule, JournalIntegration, Parametres
 
 
@@ -23,6 +25,22 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true")
 
+    def _comptes(self):
+        # Un compte par rôle (le groupe porte la clé du rôle). En ligne (DEBUG=0), le mot de passe vient de
+        # DJANGO_DEMO_PASSWORD ; en local il vaut « demo-<identifiant> ».
+        User = get_user_model()
+        mdp_demo = os.environ.get("DJANGO_DEMO_PASSWORD")
+        for cle in ROLES_INTERNES:
+            groupe, _ = Group.objects.get_or_create(name=cle)
+            compte, _ = User.objects.get_or_create(username=cle, defaults={"email": f"{cle}@example.org"})
+            compte.groups.set([groupe])
+            mdp_compte = mdp_demo or (f"demo-{cle}" if settings.DEBUG else None)
+            if mdp_compte:
+                compte.set_password(mdp_compte)
+            else:
+                compte.set_unusable_password()
+            compte.save()
+
     def handle(self, *args, reset=False, **opts):
         if reset:
             JournalIntegration.objects.all().delete()
@@ -31,6 +49,7 @@ class Command(BaseCommand):
             Formule.objects.all().delete()
         elif Commande.objects.exists():
             self.stdout.write("Données déjà présentes (utilise --reset pour recommencer).")
+            self._comptes()
             return
 
         Parametres.get()
@@ -83,6 +102,8 @@ class Command(BaseCommand):
         cmd(ecole, Formule.objects.get(nom="Repas collectivité"), "Repas de midi, semaine 2",
             "collectivite", 12, 180, "École communale des Tilleuls (fictif)")
 
+        self._comptes()
+
         # En ligne (DEBUG=0), le mot de passe admin vient de DJANGO_ADMIN_PASSWORD, jamais d'une valeur connue.
         mdp = os.environ.get("DJANGO_ADMIN_PASSWORD") or ("admin-demo" if settings.DEBUG else None)
         if mdp:
@@ -94,4 +115,5 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("DJANGO_ADMIN_PASSWORD absent : pas de compte admin créé."))
         self.stdout.write(self.style.SUCCESS(
             f"Scénario chargé : {mariage.reference} (120 convives, J-9)."
-            + (" Admin : admin / admin-demo" if mdp == "admin-demo" else "")))
+            + (" Admin : admin / admin-demo. Comptes : commercial, cuisine… / demo-<identifiant>."
+               if mdp == "admin-demo" else "")))

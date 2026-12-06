@@ -1,0 +1,23 @@
+{% extends "portail/base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md">
+  <h1 class="text-3xl font-semibold">Connexion</h1>
+  <p class="mt-2 text-muted">Chaque personne a son compte et voit uniquement son travail. Les clients et les extras n'ont pas de compte : ils reçoivent un lien.</p>
+  <form method="post" class="carte mt-6 space-y-4">
+    {% csrf_token %}
+    {% if form.errors %}<p class="rounded-xl bg-rougeclair px-4 py-3 text-sm font-medium text-rouge">Identifiant ou mot de passe incorrect.</p>{% endif %}
+    <div>
+      <label for="id_username" class="mb-1 block text-sm font-semibold">Identifiant</label>
+      <input id="id_username" name="username" autocomplete="username" autofocus required class="w-full rounded-xl border border-ligne px-3 py-2.5">
+    </div>
+    <div>
+      <label for="id_password" class="mb-1 block text-sm font-semibold">Mot de passe</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-ligne px-3 py-2.5">
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn-or w-full">Se connecter</button>
+  </form>
+  <p class="mt-4 text-xs text-muted">Prototype de cours : comptes fictifs. Identifiants de démo : commercial, cuisine, magasin, rh, evenementiel, facturation, direction.</p>
+</div>
+{% endblock %}

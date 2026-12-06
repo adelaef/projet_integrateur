@@ -91,6 +91,13 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Connecteur ERP : "mock" (simulé, par défaut) ou "odoo" (Odoo 18 réel en JSON-RPC).
+# Connexion : chaque personne a un compte, son rôle vient de son groupe.
+# PORTAIL_ROLE_LIBRE=1 remet le menu « Qui êtes-vous ? » (démo sans compte, tests).
+PORTAIL_ROLE_LIBRE = os.environ.get("PORTAIL_ROLE_LIBRE") == "1"
+LOGIN_URL = "portail:connexion"
+LOGIN_REDIRECT_URL = "portail:accueil"
+LOGOUT_REDIRECT_URL = "portail:connexion"
+
 ERP_GATEWAY = os.environ.get("ERP_GATEWAY", "mock")
 ODOO_URL = os.environ.get("ODOO_URL", "http://localhost:8069")
 # Valeurs par défaut = l'Odoo de démo local (docker-compose.odoo.yml + setup_odoo), données fictives.

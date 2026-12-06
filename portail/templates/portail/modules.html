@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="text-3xl font-semibold">Architecture et modules</h1>
 <p class="mt-1 max-w-3xl text-muted">Le portail est l'écran de chaque métier ; <strong>Odoo</strong> fait le travail en dessous. Voici les modules choisis, ce qu'ils font pour Traiteur Géraldine et où on les voit ici.</p>
+<p class="mt-2 max-w-3xl text-sm text-muted">{% if peut_modifier %}Vous êtes la direction : activez ou désactivez les modules optionnels, l'écran correspondant apparaît ou disparaît du portail pour tout le monde. Les modules « indispensables » forment le cœur du scénario (devis, versions, accords, règles CGV, recettes).{% else %}Seule la direction peut activer ou désactiver un module optionnel.{% endif %}</p>
 <p class="mt-2 text-sm text-muted">
   {% if etat_connu %}État lu en direct dans Odoo (<a class="underline" href="{{ url_odoo }}" target="_blank" rel="noopener">ouvrir Odoo ↗</a>).
   {% else %}Connecteur simulé : l'état d'installation n'est pas lu (il l'est quand le portail est branché sur Odoo).{% endif %}
@@ -12,10 +13,9 @@
   <h2 class="text-xl font-semibold">Apps Odoo (version officielle, maintenue par Odoo)</h2>
   <div class="carte mt-3 overflow-x-auto">
     <table class="w-full text-left text-sm">
-      <thead><tr class="border-b border-ligne"><th class="py-2 pr-3">Module</th><th class="pr-3">Ce qu'il fait</th><th class="pr-3">Où dans le portail</th><th>État</th></tr></thead>
+      <thead><tr class="border-b border-ligne"><th class="py-2 pr-3">Module</th><th class="pr-3">Ce qu'il fait</th><th class="pr-3">Où dans le portail</th><th class="pr-3">Installé</th><th>Choix</th></tr></thead>
       <tbody class="divide-y divide-ligne">
-        {% for m in odoo %}<tr><td class="py-2 pr-3 font-semibold">{{ m.nom }}<br><span class="text-xs font-normal text-muted">{{ m.technique }}</span></td><td class="pr-3">{{ m.role }}</td><td class="pr-3">{{ m.ecran }}</td>
-          <td>{% if m.etat == "installed" %}<span class="badge bg-vertclair text-vert">installé</span>{% elif m.etat %}<span class="badge bg-ambreclair text-ambre">{{ m.etat }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td></tr>{% endfor %}
+        {% for m in odoo %}{% include "portail/_module_ligne.html" %}{% endfor %}
       </tbody>
     </table>
   </div>
@@ -25,10 +25,9 @@
   <h2 class="text-xl font-semibold">Modules OCA (communauté, pour ce qu'Odoo ne fait pas seul)</h2>
   <div class="carte mt-3 overflow-x-auto">
     <table class="w-full text-left text-sm">
-      <thead><tr class="border-b border-ligne"><th class="py-2 pr-3">Module</th><th class="pr-3">Ce qu'il fait</th><th class="pr-3">Où dans le portail</th><th>État</th></tr></thead>
+      <thead><tr class="border-b border-ligne"><th class="py-2 pr-3">Module</th><th class="pr-3">Ce qu'il fait</th><th class="pr-3">Où dans le portail</th><th class="pr-3">Installé</th><th>Choix</th></tr></thead>
       <tbody class="divide-y divide-ligne">
-        {% for m in oca %}<tr><td class="py-2 pr-3 font-semibold">{{ m.nom }}<br><span class="text-xs font-normal text-muted">{{ m.technique }}</span></td><td class="pr-3">{{ m.role }}</td><td class="pr-3">{{ m.ecran }}</td>
-          <td>{% if m.etat == "installed" %}<span class="badge bg-vertclair text-vert">installé</span>{% elif m.etat %}<span class="badge bg-ambreclair text-ambre">{{ m.etat }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td></tr>{% endfor %}
+        {% for m in oca %}{% include "portail/_module_ligne.html" %}{% endfor %}
       </tbody>
     </table>
   </div>
@@ -36,8 +35,11 @@
 
 <section class="mt-6">
   <h2 class="text-xl font-semibold">Conservé tel quel</h2>
-  <div class="carte mt-3 divide-y divide-ligne">
-    {% for nom, role, ecran in conserve %}<div class="py-2"><p class="font-semibold">{{ nom }}</p><p class="text-sm">{{ role }}</p><p class="text-xs text-muted">Où : {{ ecran }}</p></div>{% endfor %}
+  <div class="carte mt-3 overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead><tr class="border-b border-ligne"><th class="py-2 pr-3">Outil</th><th class="pr-3">Pourquoi on le garde</th><th class="pr-3">Où dans le portail</th><th>Choix</th></tr></thead>
+      <tbody class="divide-y divide-ligne">{% for m in conserve %}{% include "portail/_module_ligne.html" with conserve=True %}{% endfor %}</tbody>
+    </table>
   </div>
 </section>
 

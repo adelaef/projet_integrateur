@@ -26,6 +26,7 @@
       {% if role != "client" and role != "externe" %}
       <a href="{% url 'portail:commandes' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Commandes</a>
       {% endif %}
+      {% if role_libre and not user.is_authenticated %}
       <form method="post" action="{% url 'portail:choisir_role' %}" class="flex items-center gap-2">
         {% csrf_token %}
         <label for="role-select" class="sr-only">Rôle</label>
@@ -34,6 +35,10 @@
           <option value="">— Changer de rôle —</option>
         </select>
       </form>
+      {% else %}
+      <span class="text-sm"><span class="font-semibold">{{ role_info.label }}</span>{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span>
+      {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec !min-h-[40px] !py-1.5 text-sm">Déconnexion</button></form>{% endif %}
+      {% endif %}
     </nav>
     {% endif %}
   </div>

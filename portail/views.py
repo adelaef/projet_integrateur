@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from . import modules as catalogue_modules, rules, services
 from .forms import AnnulationForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
-from .models import Accord, Commande, JournalIntegration, Mission, Modification
+from .models import Accord, Commande, JournalIntegration, Mission, Modification, ModuleChoisi
 from .roles import ROLES, role_courant
 
 ACTIVES = [Commande.CONFIRMEE, Commande.MODIF]
@@ -25,9 +25,25 @@ def role_requis(*roles):
         def wrapper(request, *args, **kwargs):
             r = role_courant(request)
             if r is None:
-                return redirect("portail:accueil")
+                return redirect("portail:accueil" if settings.PORTAIL_ROLE_LIBRE else "portail:connexion")
             if roles and r not in roles:
                 messages.warning(request, f"Cet écran est réservé à : {', '.join(ROLES[x]['label'] for x in roles)}.")
+                return redirect("portail:accueil")
+            return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return deco
+
+
+def module_requis(technique):
+    """L'écran n'existe que si la direction a gardé le module (écran « Architecture et modules »)."""
+
+    def deco(view):
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            if not catalogue_modules.actif(technique):
+                messages.warning(request, f"Le module « {catalogue_modules.OPTIONNELS[technique]} » est désactivé par la direction.")
                 return redirect("portail:accueil")
             return view(request, *args, **kwargs)
 
@@ -46,8 +62,11 @@ def _semaine():
 def accueil(request):
     r = role_courant(request)
     if r is None:
+        if not settings.PORTAIL_ROLE_LIBRE:
+            return redirect("portail:connexion")
         return render(request, "portail/choix_role.html")
-    ctx = {"actions": ROLES[r]["actions"]}
+    off = catalogue_modules.desactives()
+    ctx = {"actions": [a for a in ROLES[r]["actions"] if catalogue_modules.ecran_actif(a[1], off)]}
     dept = ROLES[r].get("departement")
     if dept:
         ctx["accords"] = _accords_en_attente(dept)[:3]
@@ -67,6 +86,8 @@ def accueil(request):
 
 @require_POST
 def choisir_role(request):
+    if not settings.PORTAIL_ROLE_LIBRE:
+        return redirect("portail:connexion")
     r = request.POST.get("role")
     if r in ROLES:
         request.session["role"] = r
@@ -319,12 +340,14 @@ def _evenements_semaine():
 
 
 @role_requis("cuisine")
+@module_requis("mrp")
 def production(request):
     evts = [(c, [l for l in services.besoins(c) if l.departement == "cuisine"]) for c in _evenements_semaine()]
     return render(request, "portail/production.html", {"evts": evts})
 
 
 @role_requis("cuisine")
+@module_requis("purchase")
 def achats(request):
     total = defaultdict(int)
     for c in _evenements_semaine():
@@ -336,6 +359,7 @@ def achats(request):
 
 
 @role_requis("magasin")
+@module_requis("stock")
 def materiel(request):
     evts = [(c, [l for l in services.besoins(c) if l.departement == "magasin"]) for c in _evenements_semaine()]
     return render(request, "portail/materiel.html", {"evts": evts})
@@ -344,6 +368,7 @@ def materiel(request):
 # --- RH ----------------------------------------------------------------------------------------
 
 @role_requis("rh")
+@module_requis("shyfter")
 def rh_besoins(request):
     evts = [(c, services.couverture_personnel(c))
             for c in Commande.objects.filter(statut__in=ACTIVES, date_evenement__gte=timezone.localdate())]
@@ -351,6 +376,7 @@ def rh_besoins(request):
 
 
 @role_requis("rh")
+@module_requis("shyfter")
 @require_POST
 def rh_affecter(request, pk):
     c = get_object_or_404(Commande, pk=pk, statut__in=ACTIVES)
@@ -361,6 +387,7 @@ def rh_affecter(request, pk):
 
 
 @role_requis("rh")
+@module_requis("shyfter")
 def rh_missions(request):
     ms = (Mission.objects.filter(commande__statut__in=ACTIVES)
           .filter(Q(statut__in=[Mission.ENVOYEE, Mission.DECLINEE, Mission.A_ENVOYER]) |
@@ -372,6 +399,7 @@ def rh_missions(request):
 # --- Facturation ------------------------------------------------------------------------------
 
 @role_requis("facturation")
+@module_requis("account")
 def facturation(request):
     return render(request, "portail/facturation.html", {
         "a_facturer": Commande.objects.filter(statut=Commande.CONFIRMEE).select_related("client"),
@@ -380,6 +408,7 @@ def facturation(request):
 
 
 @role_requis("facturation")
+@module_requis("account")
 @require_POST
 def facturer(request, pk):
     c = get_object_or_404(Commande, pk=pk)
@@ -462,7 +491,22 @@ def demo_externe(request):
 
 @role_requis()
 def modules(request):
-    """Le choix des modules (Odoo, OCA, Shyfter) et ce que fait le portail."""
+    """Le choix des modules : tout le monde le voit, la direction l'active ou le désactive."""
+    peut_modifier = role_courant(request) == "direction"
+    if request.method == "POST":
+        technique = request.POST.get("technique", "")
+        if not peut_modifier:
+            messages.warning(request, "Seule la direction peut activer ou désactiver un module.")
+        elif technique not in catalogue_modules.OPTIONNELS:
+            messages.error(request, "Ce module est indispensable au scénario : il ne se désactive pas.")
+        else:
+            actif = request.POST.get("actif") == "1"
+            ModuleChoisi.objects.update_or_create(
+                technique=technique, defaults={"actif": actif, "modifie_par": request.user.get_username()})
+            messages.success(request, f"Module « {catalogue_modules.OPTIONNELS[technique]} » "
+                                      f"{'activé' if actif else 'désactivé'} : l'écran correspondant "
+                                      f"{'réapparaît' if actif else 'disparaît'} du portail.")
+        return redirect("portail:modules")
     noms = [m[0] for m in catalogue_modules.ODOO + catalogue_modules.OCA]
     try:
         etats = services.get_gateway().etat_modules(noms)
@@ -470,7 +514,7 @@ def modules(request):
         etats = None
     cat = catalogue_modules.catalogue(etats)
     return render(request, "portail/modules.html", {
-        "odoo": cat["odoo"], "oca": cat["oca"], "conserve": catalogue_modules.CONSERVE,
+        "odoo": cat["odoo"], "oca": cat["oca"], "conserve": cat["conserve"],
         "portail": catalogue_modules.PORTAIL, "etat_connu": etats is not None,
-        "url_odoo": settings.ODOO_PUBLIC_URL,
+        "peut_modifier": peut_modifier, "url_odoo": settings.ODOO_PUBLIC_URL,
     })
