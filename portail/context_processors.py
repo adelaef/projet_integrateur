@@ -2,7 +2,7 @@ from django.conf import settings
 
 from . import modules
 from .models import Accord, Commande, Mission, Modification
-from .roles import ROLES, role_courant
+from .roles import ROLES, ROLES_INTERNES, role_courant
 
 
 def a_faire(role):
@@ -33,5 +33,7 @@ def role(request):
         "roles": ROLES,
         "a_faire": a_faire(r) if r else 0,
         "role_libre": settings.PORTAIL_ROLE_LIBRE,
+        "demo": settings.PORTAIL_DEMO,
+        "roles_demo": {k: ROLES[k] for k in ROLES_INTERNES},
         "gateway_nom": "Odoo 18" if settings.ERP_GATEWAY == "odoo" else "simulé",
     }

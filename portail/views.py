@@ -4,7 +4,9 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model, login
 from django.db.models import Count, F, Q, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -12,7 +14,7 @@ from django.views.decorators.http import require_POST
 from . import modules as catalogue_modules, rules, services
 from .forms import AnnulationForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
 from .models import Accord, Commande, JournalIntegration, Mission, Modification, ModuleChoisi
-from .roles import ROLES, role_courant
+from .roles import ROLES, ROLES_INTERNES, role_courant
 
 ACTIVES = [Commande.CONFIRMEE, Commande.MODIF]
 
@@ -93,6 +95,20 @@ def choisir_role(request):
         request.session["role"] = r
     else:
         request.session.pop("role", None)
+    return redirect("portail:accueil")
+
+
+@require_POST
+def connexion_demo(request):
+    """Mode démo : se connecter en un clic à l'un des comptes fictifs (coupé hors démo)."""
+    cle = request.POST.get("role", "")
+    if not settings.PORTAIL_DEMO or cle not in ROLES_INTERNES:
+        raise Http404
+    compte = get_user_model().objects.filter(username=cle, is_active=True).first()
+    if compte is None:
+        messages.error(request, "Ce compte de démo n'existe pas : lancer « manage.py seed_demo ».")
+        return redirect("portail:connexion")
+    login(request, compte, backend="django.contrib.auth.backends.ModelBackend")
     return redirect("portail:accueil")
 
 

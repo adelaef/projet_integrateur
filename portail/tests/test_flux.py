@@ -254,3 +254,35 @@ class ConnexionEtModulesTest(TestCase):
         self.client.post(reverse("portail:modules"), {"technique": "account", "actif": "1"})
         self._connecter("facturation")
         self.assertEqual(self.client.get(reverse("portail:facturation")).status_code, 200)
+
+
+class ConnexionDemoTest(TestCase):
+    """Mode démo : connexion en un clic à un compte fictif, coupé hors démo."""
+
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+
+    @override_settings(PORTAIL_DEMO=True)
+    def test_un_clic_connecte_au_compte_choisi(self):
+        r = self.client.post(reverse("portail:connexion_demo"), {"role": "magasin"})
+        self.assertRedirects(r, reverse("portail:accueil"))
+        self.assertEqual(self.client.get(reverse("portail:accueil")).context["role"], "magasin")
+        # changer de compte en plein scénario
+        self.client.post(reverse("portail:connexion_demo"), {"role": "direction"})
+        self.assertEqual(self.client.get(reverse("portail:accueil")).context["role"], "direction")
+
+    @override_settings(PORTAIL_DEMO=True)
+    def test_l_ecran_de_connexion_propose_les_comptes(self):
+        r = self.client.get(reverse("portail:connexion"))
+        for libelle in ("Commercial", "Cuisine", "Direction", "Facturation"):
+            self.assertContains(r, libelle)
+
+    @override_settings(PORTAIL_DEMO=False)
+    def test_hors_demo_la_connexion_en_un_clic_est_refusee(self):
+        r = self.client.post(reverse("portail:connexion_demo"), {"role": "direction"})
+        self.assertEqual(r.status_code, 404)
+        self.assertRedirects(self.client.get(reverse("portail:accueil")), reverse("portail:connexion"))
+
+    @override_settings(PORTAIL_DEMO=True)
+    def test_seuls_les_roles_internes_se_connectent(self):
+        self.assertEqual(self.client.post(reverse("portail:connexion_demo"), {"role": "admin"}).status_code, 404)

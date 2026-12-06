@@ -13,7 +13,7 @@ une modification de commande de bout en bout.
 
 ## Lancer en local (5 minutes)
 
-Connexion : un compte par rôle (`commercial`, `cuisine`, `magasin`, `rh`, `evenementiel`, `facturation`, `direction`), mot de passe `demo-<identifiant>` en local ; `admin` / `admin-demo` agit comme la direction. La direction règle les modules sur l'écran « Architecture et modules » (pied de page).
+Mode démo (`PORTAIL_DEMO=1`, actif en local) : l'écran de connexion propose une tuile par compte (un clic) et l'en-tête permet de changer de compte en plein scénario. Connexion normale : un compte par rôle (`commercial`, `cuisine`, `magasin`, `rh`, `evenementiel`, `facturation`, `direction`), mot de passe `demo-<identifiant>` en local ; `admin` / `admin-demo` agit comme la direction. La direction règle les modules sur l'écran « Architecture et modules » (pied de page).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate

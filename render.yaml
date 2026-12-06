@@ -13,6 +13,8 @@ services:
         generateValue: true
       - key: DJANGO_ADMIN_PASSWORD
         sync: false   # Render le demande à la création : choisir un mot de passe, pas admin-demo
+      - key: PORTAIL_DEMO
+        value: "1"   # démo publique : connexion en un clic aux comptes fictifs ; mettre "0" pour la couper
       - key: DJANGO_DEMO_PASSWORD
         sync: false   # mot de passe commun des comptes de démo (commercial, cuisine, direction…)
       - key: ERP_GATEWAY

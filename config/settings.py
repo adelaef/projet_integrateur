@@ -94,6 +94,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Connexion : chaque personne a un compte, son rôle vient de son groupe.
 # PORTAIL_ROLE_LIBRE=1 remet le menu « Qui êtes-vous ? » (démo sans compte, tests).
 PORTAIL_ROLE_LIBRE = os.environ.get("PORTAIL_ROLE_LIBRE") == "1"
+# Mode démo : connexion en un clic à chaque compte fictif (tuiles + sélecteur de compte). Actif en local ;
+# en ligne, PORTAIL_DEMO=1 pour la démo publique (données fictives), absent pour couper.
+PORTAIL_DEMO = os.environ.get("PORTAIL_DEMO", "1" if DEBUG else "0") == "1"
 LOGIN_URL = "portail:connexion"
 LOGIN_REDIRECT_URL = "portail:accueil"
 LOGOUT_REDIRECT_URL = "portail:connexion"

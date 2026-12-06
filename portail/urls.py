@@ -8,6 +8,7 @@ app_name = "portail"
 urlpatterns = [
     path("", views.accueil, name="accueil"),
     path("connexion/", auth_views.LoginView.as_view(template_name="portail/connexion.html", redirect_authenticated_user=True), name="connexion"),
+    path("connexion/demo/", views.connexion_demo, name="connexion_demo"),
     path("deconnexion/", auth_views.LogoutView.as_view(), name="deconnexion"),
     path("role/", views.choisir_role, name="choisir_role"),
     path("commandes/", views.commandes, name="commandes"),

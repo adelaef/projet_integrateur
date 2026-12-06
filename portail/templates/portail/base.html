@@ -35,6 +35,16 @@
           <option value="">— Changer de rôle —</option>
         </select>
       </form>
+      {% elif demo and user.is_authenticated %}
+      <form method="post" action="{% url 'portail:connexion_demo' %}" class="flex items-center gap-2">
+        {% csrf_token %}
+        <label for="compte-select" class="sr-only">Compte</label>
+        <select id="compte-select" name="role" onchange="this.form.submit()" class="min-h-[40px] rounded-xl border border-ligne bg-creme px-2 text-sm font-semibold">
+          {% if user.username not in roles_demo %}<option selected disabled>{{ user.username }} · {{ role_info.label }}</option>{% endif %}
+          {% for key, r in roles_demo.items %}<option value="{{ key }}" {% if key == user.username %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
+        </select>
+      </form>
+      {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec !min-h-[40px] !py-1.5 text-sm">Déconnexion</button></form>{% endif %}
       {% else %}
       <span class="text-sm"><span class="font-semibold">{{ role_info.label }}</span>{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span>
       {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec !min-h-[40px] !py-1.5 text-sm">Déconnexion</button></form>{% endif %}

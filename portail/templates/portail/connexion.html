@@ -1,8 +1,33 @@
 {% extends "portail/base.html" %}
 {% block title %}Connexion{% endblock %}
 {% block content %}
-<div class="mx-auto max-w-md">
-  <h1 class="text-3xl font-semibold">Connexion</h1>
+{% if demo %}
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-3xl font-semibold">Démo : choisissez un compte</h1>
+  <p class="mt-2 text-muted">Un clic pour entrer comme la personne de votre choix. Chaque compte voit uniquement son travail ; on peut en changer à tout moment depuis l'en-tête. Données fictives.</p>
+  <form method="post" action="{% url 'portail:connexion_demo' %}" class="mt-6 grid gap-3 sm:grid-cols-3">
+    {% csrf_token %}
+    {% for key, r in roles_demo.items %}
+    <button name="role" value="{{ key }}" class="carte flex min-h-[88px] flex-col items-start justify-center text-left transition hover:border-or hover:shadow-sm">
+      <span class="font-display text-lg font-semibold">{{ r.label }}</span>
+      <span class="mt-1 text-xs text-muted">{% for label, url in r.actions %}{{ label }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+    </button>
+    {% endfor %}
+  </form>
+  <div class="carte mt-6 bg-ambreclair/40 text-sm">
+    <p class="font-semibold">Scénario conseillé (10 minutes)</p>
+    <ol class="mt-2 list-decimal space-y-1 pl-5">
+      <li><b>Commercial</b> : le mariage Lambert-Moreau passe de 120 à 150 convives (une seule saisie).</li>
+      <li><b>Cuisine</b>, <b>Magasin</b>, <b>RH</b>, <b>Événementiel</b> : chacun accepte ou refuse en 2 clics.</li>
+      <li><b>Direction</b> : arbitre si un refus ou si les CGV l'exigent.</li>
+      <li><b>Commercial</b> : confirme la version 2, tout est recalculé et propagé.</li>
+      <li><b>Direction</b> : « Architecture et modules » pour activer ou désactiver un module.</li>
+    </ol>
+  </div>
+</div>
+{% endif %}
+<div class="mx-auto mt-10 max-w-md">
+  <h2 class="text-2xl font-semibold">{% if demo %}Ou connexion avec mot de passe{% else %}Connexion{% endif %}</h2>
   <p class="mt-2 text-muted">Chaque personne a son compte et voit uniquement son travail. Les clients et les extras n'ont pas de compte : ils reçoivent un lien.</p>
   <form method="post" class="carte mt-6 space-y-4">
     {% csrf_token %}
