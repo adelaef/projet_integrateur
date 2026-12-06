@@ -250,6 +250,10 @@ class OdooGateway(MockGateway):
                     f"{ref} · envoi {canal}" + (" (compte Peppol non activé dans la démo)" if canal == "Peppol" else ""))
         return ref, canal
 
+    def etat_modules(self, noms):
+        lignes = self.execute("ir.module.module", "search_read", [["name", "in", list(noms)]], fields=["name", "state"])
+        return {l["name"]: l["state"] for l in lignes}
+
     # --- Lien vers l'écran Odoo ---------------------------------------------------------------
 
     def url_commande(self, commande):

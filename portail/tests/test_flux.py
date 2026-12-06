@@ -180,3 +180,15 @@ class RetrouverAnnulerReporterTest(TestCase):
         self.client.post(reverse("portail:choisir_role"), {"role": "cuisine"})
         r = self.client.get(reverse("portail:annuler_reporter", args=[self.mariage.pk]))
         self.assertRedirects(r, reverse("portail:accueil"))
+
+
+class PageModulesTest(TestCase):
+    def test_page_architecture_liste_les_modules_choisis(self):
+        self.client.post(reverse("portail:choisir_role"), {"role": "commercial"})
+        r = self.client.get(reverse("portail:modules"))
+        self.assertEqual(r.status_code, 200)
+        for technique in ("sale_management", "mrp", "sale_order_revision", "sale_tier_validation", "Shyfter"):
+            self.assertContains(r, technique)
+
+    def test_sans_role_renvoie_a_l_accueil(self):
+        self.assertRedirects(self.client.get(reverse("portail:modules")), reverse("portail:accueil"))

@@ -2,13 +2,14 @@ from collections import defaultdict
 from datetime import timedelta
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import rules, services
+from . import modules as catalogue_modules, rules, services
 from .forms import AnnulationForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
 from .models import Accord, Commande, JournalIntegration, Mission, Modification
 from .roles import ROLES, role_courant
@@ -456,4 +457,20 @@ def demo_externe(request):
         "intro": "En vrai, l'externe reçoit ce lien par SMS ou WhatsApp. Il n'a ni compte ni application.",
         "liens": [(m, "portail:mission", m.token)
                   for m in Mission.objects.exclude(statut=Mission.A_ENVOYER).select_related("commande")],
+    })
+
+
+@role_requis()
+def modules(request):
+    """Le choix des modules (Odoo, OCA, Shyfter) et ce que fait le portail."""
+    noms = [m[0] for m in catalogue_modules.ODOO + catalogue_modules.OCA]
+    try:
+        etats = services.get_gateway().etat_modules(noms)
+    except Exception:  # la page doit rester lisible même si Odoo est arrêté
+        etats = None
+    cat = catalogue_modules.catalogue(etats)
+    return render(request, "portail/modules.html", {
+        "odoo": cat["odoo"], "oca": cat["oca"], "conserve": catalogue_modules.CONSERVE,
+        "portail": catalogue_modules.PORTAIL, "etat_connu": etats is not None,
+        "url_odoo": settings.ODOO_PUBLIC_URL,
     })

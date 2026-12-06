@@ -51,7 +51,7 @@
 </main>
 <footer class="mx-auto max-w-6xl px-4 pb-8 pt-2 text-xs text-muted">
   Prototype de cours · toutes les données sont fictives (C8) · connecteur ERP : {{ gateway_nom }}
-  {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
+  {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:modules' %}" class="underline">architecture et modules</a> · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
 </footer>
 </body>
 </html>

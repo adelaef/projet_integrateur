@@ -55,6 +55,10 @@ class BaseGateway:
     def url_commande(self, commande):
         return None
 
+    def etat_modules(self, noms):
+        """État d'installation des modules {nom: 'installed'...} ; None si le connecteur est simulé."""
+        return None
+
     def creer_facture(self, commande):
         raise NotImplementedError
 
