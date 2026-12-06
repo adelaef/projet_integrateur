@@ -81,3 +81,59 @@ def catalogue(etats):
     conserve = [{"technique": t, "nom": n, "role": r, "ecran": e, "interrupteur": t in OPTIONNELS,
                  "actif": actif(t, off)} for t, n, r, e in CONSERVE]
     return {"odoo": avec_etat(ODOO), "oca": avec_etat(OCA), "conserve": conserve}
+
+
+# --- Lanceur d'applications (grille d'icônes, comme l'écran d'accueil d'Odoo) --------------------------
+# (technique, nom affiché, fichier d'icône dans portail/static/portail/apps/, écran du portail associé)
+LANCEUR = [
+    ("Apps Odoo", [
+        ("sale_management", "Ventes", "sale_management.svg", "portail:commandes"),
+        ("account", "Facturation", "account.svg", "portail:facturation"),
+        ("purchase", "Achats", "purchase.svg", "portail:achats"),
+        ("stock", "Inventaire", "stock.svg", "portail:materiel"),
+        ("mrp", "Fabrication", "mrp.svg", "portail:production"),
+    ]),
+    ("Modules OCA", [
+        ("sale_order_revision", "Révisions", "sale_order_revision.png", "portail:commandes"),
+        ("sale_exception", "Règles CGV", "sale_exception.png", "portail:arbitrages"),
+        ("sale_tier_validation", "Accords", "sale_tier_validation.png", "portail:accords"),
+        ("mrp_bom_line_formula_quantity", "Recettes à formule", "mrp_bom_line_formula_quantity.png", "portail:production"),
+    ]),
+    ("Conservé", [
+        ("shyfter", "Shyfter", "shyfter.svg", "portail:rh_besoins"),
+    ]),
+    ("Notre code", [
+        ("portail", "Portail métier", "portail.svg", "portail:accueil"),
+    ]),
+]
+# Ce que contient une app, en une ligne sous l'icône.
+DETAIL = {
+    "account": "avec comptabilité belge et Peppol",
+    "sale_management": "devis, commandes",
+    "stock": "stock, routes à la commande",
+    "mrp": "recettes, ordres de fabrication",
+    "purchase": "commandes fournisseurs",
+    "sale_order_revision": "une version par modification",
+    "sale_exception": "délai < 5 jours, hausse > 30 %",
+    "sale_tier_validation": "un accord par département",
+    "mrp_bom_line_formula_quantity": "1 baguette pour 6 convives",
+    "shyfter": "personnel flexible",
+    "portail": "un écran par rôle",
+}
+
+
+def lanceur(etats, routes_accessibles):
+    """Groupes de tuiles : icône, état (installé, actif) et lien vers l'écran si le rôle y a accès."""
+    off = desactives()
+    groupes = []
+    for titre, tuiles in LANCEUR:
+        out = []
+        for technique, nom, icone, route in tuiles:
+            out.append({
+                "technique": technique, "nom": nom, "icone": f"portail/apps/{icone}",
+                "detail": DETAIL.get(technique, ""), "route": route if route in routes_accessibles else None,
+                "etat": (etats or {}).get(technique), "interrupteur": technique in OPTIONNELS,
+                "actif": actif(technique, off),
+            })
+        groupes.append({"titre": titre, "tuiles": out})
+    return groupes

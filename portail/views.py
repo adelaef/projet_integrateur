@@ -529,7 +529,9 @@ def modules(request):
     except Exception:  # la page doit rester lisible même si Odoo est arrêté
         etats = None
     cat = catalogue_modules.catalogue(etats)
+    routes = {a[1] for a in ROLES[role_courant(request)]["actions"]}
     return render(request, "portail/modules.html", {
+        "groupes": catalogue_modules.lanceur(etats, routes),
         "odoo": cat["odoo"], "oca": cat["oca"], "conserve": cat["conserve"],
         "portail": catalogue_modules.PORTAIL, "etat_connu": etats is not None,
         "peut_modifier": peut_modifier, "url_odoo": settings.ODOO_PUBLIC_URL,
