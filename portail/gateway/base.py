@@ -46,6 +46,9 @@ class BaseGateway:
     def arbitrer(self, modif, accepte, commentaire):
         raise NotImplementedError
 
+    def retirer_modification(self, modif, motif):
+        raise NotImplementedError
+
     def reporter(self, commande, motif):
         raise NotImplementedError
 

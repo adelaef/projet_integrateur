@@ -1,0 +1,1 @@
+<a href="{% url i.route %}" class="lien{% if i.actif %} actif{% endif %}"{% if i.actif %} aria-current="page"{% endif %}>{% include "portail/_icone.html" with n=i.icone %}<span>{{ i.label }}</span>{% if i.n %}<b class="pion">{{ i.n }}</b>{% endif %}</a>

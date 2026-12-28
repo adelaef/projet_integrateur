@@ -22,7 +22,7 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="mt-3 text-sm">Accord demandé à : <b>{{ depts|join:", " }}</b>{% if controle.direction_requise %}, puis <b>arbitrage de la direction</b>{% endif %}.</p>
+  <p class="mt-3 text-sm">{% if controle.libre %}<b>Aucun accord requis</b> : la nouvelle version sera créée tout de suite.{% else %}Accord demandé à : <b>{{ depts|join:", " }}</b>. La direction arbitre en cas de refus.{% endif %}</p>
   {% endif %}
 </div>
 {% endif %}

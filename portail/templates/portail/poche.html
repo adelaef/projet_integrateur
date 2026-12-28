@@ -1,0 +1,46 @@
+{% extends "portail/base.html" %}{% load portail_tags %}
+{% block title %}Vue de poche{% endblock %}
+{% block nav %}{% endblock %}
+{% block header %}
+<header class="border-b border-ligne bg-white"><div class="poche-tete">
+  <a href="{% url 'portail:accueil' %}" class="btn-sec">← Accueil</a>
+  <b>Traiteur Géraldine</b>
+</div></header>
+{% endblock %}
+{% block content %}
+<div class="poche">
+  <h1>{{ role_info.label }}</h1>
+
+  {% for a, diffs in demandes %}
+  {% with m=a.modification c=a.modification.commande %}
+  <article class="carte">
+    <h2>Pouvez-vous suivre ?</h2>
+    <p>{{ c.titre }} · {{ c.date_evenement|date:"l j F" }}</p>
+    <p class="chiffre"><s>{{ m.nb_avant }}</s> → {{ m.nb_apres }} personnes</p>
+    <ul>{% for d in diffs %}<li><span>{{ d.libelle }}</span><b>{{ d.apres }}</b></li>{% endfor %}</ul>
+    <form method="post" action="{% url 'portail:decider' a.pk %}">
+      {% csrf_token %}<input type="hidden" name="poche" value="1">
+      <button name="decision" value="accepte" class="btn-ok gros">Oui</button>
+      <details>
+        <summary class="btn-ko gros">Non</summary>
+        {% for motif in motifs %}<button name="motif_rapide" value="{{ motif }}" class="btn-sec gros">{{ motif }}</button>{% endfor %}
+      </details>
+    </form>
+  </article>
+  {% endwith %}
+  {% empty %}
+  <div class="carte">Rien à répondre.</div>
+  {% endfor %}
+
+  <h2>À préparer</h2>
+  {% for c, lignes in evts %}
+  <article class="carte">
+    <h2>{{ c.date_evenement|date:"l j F" }}</h2>
+    <p>{{ c.titre }} · {{ c.nb_convives }} personnes · {{ c.lieu }}</p>
+    <ul>{% for l in lignes %}<li><span>{{ l.libelle }}</span><b>{{ l.quantite }}</b></li>{% endfor %}</ul>
+  </article>
+  {% empty %}
+  <div class="carte">Aucun événement dans les 14 jours.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -2,7 +2,11 @@
 {% block title %}Commandes{% endblock %}
 {% block content %}
 <h1 class="text-3xl font-semibold">{% if role == "evenementiel" %}Mes événements{% else %}Commandes{% endif %}</h1>
-<form method="get" class="carte mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
+<nav class="onglets" aria-label="Filtrer par statut">
+  {% for o in onglets %}<a href="?statut={{ o.v }}" class="{% if o.v == courant %}actif{% endif %}">{{ o.l }} <small>{{ o.n }}</small></a>{% endfor %}
+</nav>
+<details class="filtres" open><summary class="btn-sec">Filtrer</summary>
+<form method="get" class="carte mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
   {% include "portail/_champ.html" with f=form.q %}
   {% include "portail/_champ.html" with f=form.statut %}
   {% include "portail/_champ.html" with f=form.du %}
@@ -13,15 +17,17 @@
     <span class="text-sm text-muted">{{ commandes|length }} dossier{{ commandes|length|pluralize }}</span>{% endif %}
   </div>
 </form>
+</details>
+{% if not filtre %}<script>if (matchMedia("(max-width:640px)").matches) document.querySelector(".filtres").open = false;</script>{% endif %}
 <div class="carte mt-5 overflow-x-auto">
-<table class="tableau">
+<table class="tableau empile">
   <thead><tr><th>Réf.</th><th>Événement</th><th>Date</th><th>Convives</th><th>Statut</th><th></th></tr></thead>
   <tbody>
   {% for c in commandes %}
   <tr>
     <td class="whitespace-nowrap text-muted">{{ c.reference }}</td>
     <td><a href="{% url 'portail:commande' c.pk %}" class="font-semibold">{{ c.titre }}</a><br><span class="text-xs text-muted">{{ c.client }} · {{ c.formule.nom }}</span></td>
-    <td class="whitespace-nowrap">{{ c.date_evenement|date:"D j M" }}<br><span class="text-xs text-muted">J-{{ c.jours_avant }}</span></td>
+    <td class="whitespace-nowrap">{{ c.date_evenement|date:"D j M" }}<br><span class="text-xs text-muted">{% if c.jours_avant >= 0 %}J-{{ c.jours_avant }}{% else %}passé{% endif %}</span></td>
     <td>{{ c.nb_convives }}</td>
     <td><span class="badge {{ c.statut|couleur_statut }}">{{ c.get_statut_display }}</span>{% if c.version > 1 %} <span class="text-xs text-muted">v{{ c.version }}</span>{% endif %}</td>
     <td class="text-right">{% if role == "commercial" and c.statut == "confirmee" %}<a class="btn-sec !min-h-[36px] text-sm" href="{% url 'portail:modifier' c.pk %}">Modifier</a>{% endif %}</td>

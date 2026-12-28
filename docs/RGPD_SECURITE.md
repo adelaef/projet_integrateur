@@ -69,7 +69,7 @@ Droits : accès, rectification, effacement, limitation, opposition, portabilité
 | Secrets hors du code en ligne | ✅ **[code]** | Clé secrète et mots de passe lus dans l'environnement ; sans mot de passe fourni, aucun mot de passe utilisable n'est créé (le mode démo, lui, ouvre les comptes fictifs en un clic, voir plus bas) |
 | Minimisation des données montrées aux externes | ✅ **[code]** | Fiche mission sans coordonnées du client |
 | Chiffrement du trafic (HTTPS) | ⚠️ à finaliser | Fourni par l'hébergeur ; **les réglages de cookies sécurisés et de redirection HTTPS ne sont pas encore activés dans le code** |
-| Expiration des liens | ❌ **[code]** | Un lien de devis ou de mission **n'expire pas** |
+| Expiration des liens | ✅ **[code]** | Un lien de devis ou de mission expire 30 jours après l'événement (`LIEN_VALIDITE_JOURS`) |
 | Journal d'audit par utilisateur | ⚠️ partiel | Le journal des échanges trace les appels aux systèmes ; l'auteur d'une action est noté en texte (rôle), pas un journal d'accès complet. À compléter avec l'historique d'Odoo |
 | Authentification à deux facteurs | ❌ | Non prévue dans le prototype ; à activer au moins pour la direction et les administrateurs |
 | Purge et anonymisation | ❌ **[code]** | Aucune suppression automatique après la durée de conservation |
@@ -95,6 +95,6 @@ Se déconnecter en fin de session · un mot de passe par personne, jamais partag
 1. Choisir l'hébergement (UE) et signer les accords de sous-traitance.
 2. Faire valider le registre (section 2), les durées et la base légale des allergies.
 3. Activer HTTPS strict (cookies sécurisés, redirection) et couper le mode démo.
-4. Ajouter l'expiration des liens et un export des données d'une personne.
+4. Ajouter un export des données d'une personne.
 5. Activer l'authentification à deux facteurs pour la direction.
 6. Désigner un référent RGPD chez le client et former les utilisateurs clés.

@@ -61,6 +61,31 @@ def _semaine():
 
 # --- Rôle et accueil ---------------------------------------------------------------------
 
+def _indicateurs(r):
+    """3 chiffres par rôle ; « alerte » quand quelque chose attend."""
+    debut, fin = _semaine()
+    semaine = Commande.objects.filter(statut__in=ACTIVES, date_evenement__range=(debut, fin))
+
+    def k(valeur, libelle, route, alerte=False):
+        return {"v": valeur, "l": libelle, "route": route, "alerte": alerte and bool(valeur)}
+
+    evts = k(semaine.count(), "événements sous 14 jours", "portail:commandes")
+    couverts = k(semaine.aggregate(n=Sum("nb_convives"))["n"] or 0, "couverts à préparer", "portail:commandes")
+    dept = ROLES[r].get("departement")
+    if dept:
+        return [k(_accords_en_attente(dept).count(), "accords à donner", "portail:accords", True), evts, couverts]
+    if r == "commercial":
+        return [k(Commande.objects.filter(statut=Commande.DEMANDE).count(), "demandes sans devis", "portail:commercial_devis", True),
+                k(Commande.objects.filter(statut=Commande.DEVIS).count(), "devis chez le client", "portail:commercial_confirmer"),
+                k(Modification.objects.filter(statut=Modification.PRETE).count(), "modifications à confirmer", "portail:commercial_confirmer", True)]
+    if r == "direction":
+        return [k(Modification.objects.filter(statut=Modification.A_ARBITRER).count(), "refus à arbitrer", "portail:arbitrages", True), evts, couverts]
+    if r == "facturation":
+        return [k(Commande.objects.filter(statut=Commande.CONFIRMEE).count(), "commandes à facturer", "portail:facturation", True),
+                k(Commande.objects.filter(statut=Commande.FACTUREE).count(), "factures émises", "portail:facturation")]
+    return [evts, couverts]
+
+
 def accueil(request):
     r = role_courant(request)
     if r is None:
@@ -82,6 +107,9 @@ def accueil(request):
     elif r == "rh":
         ctx["non_confirmees"] = Mission.objects.filter(
             statut__in=[Mission.ENVOYEE, Mission.DECLINEE], commande__statut__in=ACTIVES).count()
+    ctx["kpis"] = [k for k in _indicateurs(r) if catalogue_modules.ecran_actif(k["route"], off)]
+    if r in ("commercial", "direction"):
+        ctx["en_retard"] = services.modifications_en_retard()
     debut, fin = _semaine()
     ctx["prochains"] = Commande.objects.filter(statut__in=ACTIVES, date_evenement__range=(debut, fin))[:5]
     return render(request, "portail/accueil.html", ctx)
@@ -122,7 +150,15 @@ def commandes(request):
     qs = form.filtrer(Commande.objects.select_related("client", "formule"))
     if role_courant(request) == "evenementiel":
         qs = qs.filter(statut__in=ACTIVES)
+    base = Commande.objects.all()
+    if role_courant(request) == "evenementiel":
+        base = base.filter(statut__in=ACTIVES)
+    nb = dict(base.values_list("statut").annotate(n=Count("id")))
+    courant = request.GET.get("statut", "")
+    onglets = [{"v": "", "l": "En cours", "n": sum(n for s, n in nb.items() if s != Commande.ANNULEE)}]
+    onglets += [{"v": s, "l": l, "n": nb[s]} for s, l in Commande.STATUTS if s in nb]
     return render(request, "portail/commandes.html", {
+        "onglets": onglets, "courant": courant,
         "commandes": qs, "form": form, "filtre": any(request.GET.get(k) for k in ("q", "statut", "du", "au"))})
 
 
@@ -137,8 +173,18 @@ def commande_detail(request, pk):
         "c": c, "par_dept": dict(par_dept), "modif": c.modification_en_cours,
         "couverture": services.couverture_personnel(c) if c.statut in ACTIVES else None,
         "journal": c.journal.all()[:15],
-        "url_odoo": _url_odoo(c),
+        "url_odoo": _url_odoo(c), "etapes": _etapes(c),
     })
+
+
+def _etapes(c):
+    """Où en est le dossier, de la demande à la facture."""
+    if c.statut == Commande.ANNULEE:
+        return None
+    ici = {Commande.DEMANDE: 0, Commande.DEVIS: 1, Commande.CONFIRMEE: 3, Commande.MODIF: 3, Commande.FACTUREE: 5}[c.statut]
+    noms = ["Demande", "Devis", "Confirmée",
+            "Modification en cours" if c.statut == Commande.MODIF else "Préparation", "Facture"]
+    return [{"n": i + 1, "nom": n, "etat": "fait" if i < ici else "ici" if i == ici else ""} for i, n in enumerate(noms)]
 
 
 def _url_odoo(commande):
@@ -208,8 +254,11 @@ def modifier(request, pk):
         except ValueError as e:
             messages.error(request, str(e))
         else:
-            messages.success(request, "Modification enregistrée une seule fois. Les départements concernés "
-                                      f"sont sollicités ({m.accords.count()} accords).")
+            if m.statut == Modification.APPLIQUEE:
+                messages.success(request, "Dans les CGV : la nouvelle version est créée, sans accord à demander.")
+            else:
+                messages.success(request, "Modification enregistrée une seule fois. Les départements concernés "
+                                          f"sont sollicités ({m.accords.count()} accords).")
             return redirect("portail:commande", pk=c.pk)
     return render(request, "portail/modifier.html", {"c": c, "form": form})
 
@@ -225,8 +274,8 @@ def apercu_modification(request, pk):
     if nb and nb > 0:
         controle, diffs = services.simuler_modification(c, nb)
         ctx.update(controle=controle, diffs=diffs,
-                   depts=[rules.DEPARTEMENTS[d] for d in rules.departements_impactes(diffs)],
-                   montant_apres=c.formule.prix_par_convive * max(nb, controle.nb_facturable_min, c.nb_facturable_min))
+                   depts=list(rules.DEPARTEMENTS.values()),
+                   montant_apres=services.montant_apres(c, nb, controle)[0])
     return render(request, "portail/_apercu_modification.html", ctx)
 
 
@@ -274,6 +323,19 @@ def annuler_reporter(request, pk):
         "possible": c.statut in services.ANNULABLES})
 
 
+@role_requis("commercial", "direction")
+@require_POST
+def retirer(request, pk):
+    m = get_object_or_404(Modification, pk=pk)
+    try:
+        services.retirer_modification(m, request.POST.get("motif", ""), par=role_courant(request))
+    except ValueError as e:
+        messages.error(request, str(e))
+    else:
+        messages.success(request, f"Modification retirée : la commande reste à {m.nb_avant} convives.")
+    return redirect("portail:commande", pk=m.commande_id)
+
+
 # --- Accords par département -------------------------------------------------------------------
 
 def _accords_en_attente(dept):
@@ -298,17 +360,34 @@ def decider(request, pk):
     dept = ROLES[role_courant(request)]["departement"]
     a = get_object_or_404(Accord, pk=pk, departement=dept)
     accepte = request.POST.get("decision") == "accepte"
-    commentaire = request.POST.get("commentaire", "").strip()
+    # La vue de poche propose des motifs en un bouton ; l'écran complet, un texte libre.
+    commentaire = (request.POST.get("motif_rapide") or request.POST.get("commentaire", "")).strip()
+    retour = "portail:poche" if request.POST.get("poche") else "portail:accords"
     if not accepte and not commentaire:
         messages.error(request, "Un refus doit être motivé : la direction devra arbitrer.")
-        return redirect("portail:accords")
+        return redirect(retour)
     try:
         services.decider_accord(a, accepte, commentaire)
     except ValueError as e:
         messages.error(request, str(e))
     else:
         messages.success(request, "Accord enregistré." if accepte else "Refus enregistré, la direction est prévenue.")
-    return redirect("portail:accords")
+    return redirect(retour)
+
+
+@role_requis("cuisine", "magasin", "rh", "evenementiel")
+@module_requis("poche")
+def poche(request):
+    """Module optionnel : les réponses à donner et les prochains événements, en gros."""
+    dept = ROLES[role_courant(request)]["departement"]
+    demandes = []
+    for a in _accords_en_attente(dept):
+        _, diffs = services.simuler_modification(a.modification.commande, a.modification.nb_apres)
+        demandes.append((a, [d for d in diffs if d.departement == dept and "total" not in d.libelle]))
+    evts = [(c, [l for l in services.besoins(c) if l.departement == dept and l.code != "baguettes_total"])
+            for c in _evenements_semaine()]
+    motifs = ["Pas assez de temps", "Pas assez de personnel", "Pas assez de matériel"]
+    return render(request, "portail/poche.html", {"demandes": demandes, "evts": evts, "motifs": motifs})
 
 
 # --- Direction ---------------------------------------------------------------------------------
@@ -448,8 +527,14 @@ def journal(request):
 
 # --- Liens publics (client et externe, sans compte) -------------------------------------------
 
+def _lien_expire(commande):
+    return timezone.localdate() > commande.date_evenement + timedelta(days=settings.LIEN_VALIDITE_JOURS)
+
+
 def client_devis(request, token):
     c = get_object_or_404(Commande, token_client=token)
+    if _lien_expire(c):
+        return render(request, "portail/lien_expire.html", status=410)
     form = ModificationForm(initial={"nb_apres": c.nb_convives})
     if request.method == "POST":
         action = request.POST.get("action")
@@ -459,10 +544,19 @@ def client_devis(request, token):
         elif action == "modifier" and c.statut == Commande.CONFIRMEE:
             form = ModificationForm(request.POST)
             if form.is_valid():
+                nb = form.cleaned_data["nb_apres"]
+                controle, _ = services.simuler_modification(c, nb)
+                if not controle.bloquant and not request.POST.get("confirme"):
+                    htva, tvac = services.montant_apres(c, nb, controle)
+                    return render(request, "portail/public_confirmer.html", {
+                        "c": c, "nb": nb, "motif": form.cleaned_data["motif"], "controle": controle,
+                        "htva": htva, "tvac": tvac})
                 try:
-                    services.demander_modification(c, form.cleaned_data["nb_apres"],
-                                                   form.cleaned_data["motif"], par="client")
-                    messages.success(request, "Demande reçue : nous vous confirmons la nouvelle version rapidement.")
+                    m = services.demander_modification(c, form.cleaned_data["nb_apres"],
+                                                       form.cleaned_data["motif"], par="client")
+                    messages.success(request, "Votre commande est mise à jour."
+                                     if m.statut == Modification.APPLIQUEE
+                                     else "Demande reçue : nous vous confirmons la nouvelle version rapidement.")
                 except ValueError as e:
                     messages.error(request, str(e))
         return redirect("portail:client_devis", token=token)
@@ -471,6 +565,8 @@ def client_devis(request, token):
 
 def mission(request, token):
     m = get_object_or_404(Mission.objects.select_related("commande"), token=token)
+    if _lien_expire(m.commande):
+        return render(request, "portail/lien_expire.html", status=410)
     if request.method == "POST":
         action = request.POST.get("action")
         if action in ("oui", "non"):

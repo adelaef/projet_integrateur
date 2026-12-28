@@ -4,7 +4,7 @@ Chaque étape du parcours écrit dans Odoo et utilise les modules OCA :
 - versions : ``sale_order_revision`` (S00005 → S00005-01, l'ancienne version reste consultable) ;
 - circuit d'accord : ``base_tier_validation`` + ``sale_tier_validation`` (une étape par département,
   validée par le compte Odoo du département) ;
-- contrôle CGV : ``sale_exception`` (règles « moins de 5 jours » et « hausse > 30 % ») ;
+- contrôle CGV : ``sale_exception`` (règle « modification hors CGV : ± 15 personnes, jusqu'à J-8 ») ;
 - recette des baguettes : ``mrp_bom_line_formula_quantity`` (calculée à la confirmation).
 
 Shyfter et les SMS restent simulés tant que les clés d'API ne sont pas fournies.
@@ -107,14 +107,31 @@ class OdooGateway(MockGateway):
         if lignes:
             self.execute("sale.order.line", "write", lignes, vals)
 
+    def _ligne_supplement(self, order_id, montant):
+        """Surfacturation hors CGV : une ligne de service à part, reprise sur la facture."""
+        nom = "Supplément modification hors CGV"
+        ids = self.execute("product.product", "search", [["name", "=", nom]], limit=1)
+        produit = ids[0] if ids else self.execute("product.product", "create", {
+            "name": nom, "type": "service", "invoice_policy": "order"})
+        lignes = self.execute("sale.order.line", "search", [["order_id", "=", order_id],
+                                                            ["product_id", "=", produit]])
+        vals = {"price_unit": montant, "product_uom_qty": 1 if montant else 0}
+        if lignes:
+            self.execute("sale.order.line", "write", lignes, vals)
+        elif montant:
+            self.execute("sale.order.line", "create", {"order_id": order_id, "product_id": produit,
+                                                        "sequence": 100, **vals})
+
     def _nouvelle_revision(self, commande):
         """OCA sale_order_revision : la version confirmée est annulée et archivée, une copie
         S0000X-0N est créée en brouillon. Retourne l'id de la nouvelle révision."""
         ancien = self._order_id(commande)
         self._annuler(commande, ancien)
         self.execute("sale.order", "create_revision", [ancien])
-        return self.execute("sale.order", "read", [ancien], fields=["current_revision_id"],
-                            context={"active_test": False})[0]["current_revision_id"][0]
+        rev = self.execute("sale.order", "read", [ancien], fields=["current_revision_id"],
+                           context={"active_test": False})[0]["current_revision_id"][0]
+        self.execute("sale.order", "write", [rev], {"x_circuit_accord": False})  # pas hérité de l'ancienne
+        return rev
 
     def _annuler(self, commande, order_id):
         """Annule la commande et ses ordres de fabrication (Odoo ne le fait pas seul pour les
@@ -160,8 +177,14 @@ class OdooGateway(MockGateway):
     def ouvrir_modification(self, commande, modif, departements):
         """Nouvelle révision avec le nouveau nombre, soumise au circuit d'accord (OCA)."""
         rev = self._nouvelle_revision(commande)
-        self.execute("sale.order", "write", [rev], {"x_circuit_accord": True})
         self._ecrire_ligne(rev, product_uom_qty=modif.nb_apres)
+        if not departements:  # dans les CGV : pas de circuit, confirmée juste après
+            name = self._nom(rev)
+            self.tracer(commande, "odoo", "Révision ouverte (OCA sale_order_revision)",
+                        f"{name} · {modif.nb_avant} → {modif.nb_apres} convives · sans accord")
+            return name
+        self.execute("sale.order", "write", [rev], {"x_circuit_accord": True})
+        self._ligne_supplement(rev, float(commande.supplement_htva) + modif.controles.get("supplement_htva", 0))
         self.execute("sale.order", "request_validation", [rev])
         for login, nom in DEPARTEMENTS_ODOO.items():
             if login not in departements:
@@ -182,28 +205,47 @@ class OdooGateway(MockGateway):
         self.tracer(commande, "odoo", f"Accord {accord.get_departement_display().lower()} "
                                       + ("validé" if accepte else "refusé") + " dans Odoo", commande.odoo_ref)
 
+    def _revenir_au_nombre_confirme(self, modif):
+        order_id = self._order_id(modif.commande)
+        self._ecrire_ligne(order_id, product_uom_qty=modif.nb_avant)
+        self._ligne_supplement(order_id, float(modif.commande.supplement_htva))
+
+    def _valider_par_la_direction(self, order_id, relancer):
+        if relancer:
+            self.execute_as("direction", "sale.order", "restart_validation", [order_id])
+            self.execute_as("direction", "sale.order", "request_validation", [order_id])
+        self.execute_as("direction", "sale.order", "validate_tier", [order_id])
+        self.execute("sale.order", "write", [order_id], {"ignore_exception": True})
+
     def arbitrer(self, modif, accepte, commentaire):
         """La direction tranche : elle fait partie de chaque groupe d'accord et peut passer outre
         une règle CGV (OCA sale_exception, case « ignorer l'exception »)."""
         commande = modif.commande
         order_id = self._order_id(commande)
         if not accepte:
-            self._ecrire_ligne(order_id, product_uom_qty=modif.nb_avant)
+            self._revenir_au_nombre_confirme(modif)
         refus = self.execute("sale.order", "read", [order_id], fields=["rejected"])[0]["rejected"]
-        if refus or not accepte:
-            self.execute_as("direction", "sale.order", "restart_validation", [order_id])
-            self.execute_as("direction", "sale.order", "request_validation", [order_id])
-        self.execute_as("direction", "sale.order", "validate_tier", [order_id])
-        self.execute("sale.order", "write", [order_id], {"ignore_exception": True})
+        self._valider_par_la_direction(order_id, refus or not accepte)
         decision = "accepte" if accepte else f"refuse : retour à {modif.nb_avant} convives"
         self._noter(order_id, f"Arbitrage de la direction : {decision}. {commentaire}".strip(), "direction")
         if not accepte:
             self._confirmer(order_id)
         self.tracer(commande, "odoo", f"Arbitrage de la direction enregistré dans Odoo ({decision})", commande.odoo_ref)
 
+    def retirer_modification(self, modif, motif):
+        commande = modif.commande
+        order_id = self._order_id(commande)
+        self._revenir_au_nombre_confirme(modif)
+        self._valider_par_la_direction(order_id, relancer=True)
+        self._noter(order_id, f"Modification retirée, retour à {modif.nb_avant} convives : {motif}")
+        self._confirmer(order_id)
+        self.tracer(commande, "odoo", "Révision ramenée au nombre confirmé", f"{commande.odoo_ref} · {motif}")
+
     def reviser_commande(self, commande, motif):
         """Le commercial confirme la révision validée : Odoo recalcule production et achats."""
         order_id = self._order_id(commande)
+        # Accords obtenus : l'alerte « hors CGV » (sale_exception) est levée pour confirmer.
+        self.execute("sale.order", "write", [order_id], {"ignore_exception": True})
         self._confirmer(order_id)
         self.tracer(commande, "odoo", f"Révision v{commande.version} confirmée dans Odoo",
                     f"{commande.odoo_ref} · {commande.nb_convives} convives · {motif}")

@@ -11,10 +11,10 @@ class ParametresAdmin(admin.ModelAdmin):
     fieldsets = [
         ("Règle terrain (fiche de production)", {"fields": ["morceaux_par_baguette", "morceaux_par_convive"]}),
         ("Personnel (hypothèses à valider)", {"fields": [
-            "convives_par_serveur", "convives_par_maitre_hotel", "convives_par_commis", "seuil_second_chauffeur"]}),
+            "convives_par_serveur", "convives_par_maitre_hotel", "convives_par_commis", "chauffeurs_par_evenement"]}),
         ("Matériel et salle (hypothèses)", {"fields": ["convives_par_table", "marge_materiel_pct"]}),
         ("CGV et devis (hypothèses)", {"fields": [
-            "delai_modif_libre_jours", "delai_modif_direction_jours", "hausse_max_sans_direction_pct",
+            "tolerance_modif_convives", "delai_modif_libre_jours", "surfacturation_hors_cgv_pct",
             "delai_relance_devis_heures", "taux_tva_pct"]}),
     ]
 

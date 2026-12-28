@@ -25,20 +25,20 @@ class Parametres(models.Model):
     morceaux_par_baguette = models.PositiveSmallIntegerField(default=6)
     morceaux_par_convive = models.PositiveSmallIntegerField(default=4)
     # Hypothèses à valider
-    convives_par_serveur = models.PositiveSmallIntegerField(default=25)
+    convives_par_serveur = models.PositiveSmallIntegerField(default=15)
     convives_par_maitre_hotel = models.PositiveSmallIntegerField(default=100)
     convives_par_commis = models.PositiveSmallIntegerField(default=60)
-    seuil_second_chauffeur = models.PositiveSmallIntegerField(default=200)
+    chauffeurs_par_evenement = models.PositiveSmallIntegerField(default=2)
+    surfacturation_hors_cgv_pct = models.PositiveSmallIntegerField(default=15)
     convives_par_table = models.PositiveSmallIntegerField(default=10)
     marge_materiel_pct = models.PositiveSmallIntegerField(default=10)
     taux_tva_pct = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal("12.0"))
+    tolerance_modif_convives = models.PositiveSmallIntegerField(
+        default=15, help_text="Écart (± personnes) accepté sans accord des départements."
+    )
     delai_modif_libre_jours = models.PositiveSmallIntegerField(
-        default=10, help_text="Au-delà de ce délai avant l'événement, une modification est libre."
+        default=8, help_text="Jusqu'à ce nombre de jours avant l'événement, un petit écart est libre."
     )
-    delai_modif_direction_jours = models.PositiveSmallIntegerField(
-        default=5, help_text="En deçà, la direction arbitre toujours."
-    )
-    hausse_max_sans_direction_pct = models.PositiveSmallIntegerField(default=30)
     delai_relance_devis_heures = models.PositiveSmallIntegerField(default=24)
 
     class Meta:
@@ -112,6 +112,7 @@ class Commande(models.Model):
     heure_debut = models.TimeField(null=True, blank=True)
     lieu = models.CharField(max_length=120)
     nb_convives = models.PositiveIntegerField()
+    supplement_htva = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0"))
     nb_facturable_min = models.PositiveIntegerField(
         default=0, help_text="Minimum facturable après une baisse tardive (CGV, hypothèse)."
     )
@@ -152,7 +153,8 @@ class Commande(models.Model):
 
     @property
     def montant_htva(self):
-        return (Decimal(str(self.formule.prix_par_convive)) * self.nb_facturable).quantize(Decimal("0.01"))
+        return (Decimal(str(self.formule.prix_par_convive)) * self.nb_facturable
+                + self.supplement_htva).quantize(Decimal("0.01"))
 
     @property
     def montant_tvac(self):
@@ -191,8 +193,8 @@ class CommandeVersion(models.Model):
 
 
 class Modification(models.Model):
-    EN_ACCORD, A_ARBITRER, PRETE, APPLIQUEE, REFUSEE = (
-        "en_accord", "a_arbitrer", "prete", "appliquee", "refusee",
+    EN_ACCORD, A_ARBITRER, PRETE, APPLIQUEE, REFUSEE, RETIREE = (
+        "en_accord", "a_arbitrer", "prete", "appliquee", "refusee", "retiree",
     )
     STATUTS = [
         (EN_ACCORD, "En attente des accords"),
@@ -200,6 +202,7 @@ class Modification(models.Model):
         (PRETE, "Prête à confirmer"),
         (APPLIQUEE, "Appliquée"),
         (REFUSEE, "Refusée"),
+        (RETIREE, "Retirée"),
     ]
 
     commande = models.ForeignKey(Commande, on_delete=models.CASCADE, related_name="modifications")
@@ -209,7 +212,6 @@ class Modification(models.Model):
     demandee_par = models.CharField(max_length=40)
     statut = models.CharField(max_length=20, choices=STATUTS, default=EN_ACCORD)
     controles = models.JSONField(default=dict)
-    direction_requise = models.BooleanField(default=False)
     decision_direction = models.CharField(max_length=200, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
     cloturee_le = models.DateTimeField(null=True, blank=True)

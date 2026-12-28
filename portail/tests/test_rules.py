@@ -7,10 +7,10 @@ from django.test import SimpleTestCase
 from portail import rules
 
 P = SimpleNamespace(
-    morceaux_par_baguette=6, morceaux_par_convive=4, convives_par_serveur=25,
-    convives_par_maitre_hotel=100, convives_par_commis=60, seuil_second_chauffeur=200,
-    convives_par_table=10, marge_materiel_pct=10, delai_modif_libre_jours=10,
-    delai_modif_direction_jours=5, hausse_max_sans_direction_pct=30,
+    morceaux_par_baguette=6, morceaux_par_convive=4, convives_par_serveur=15,
+    convives_par_maitre_hotel=100, convives_par_commis=60, chauffeurs_par_evenement=2, surfacturation_hors_cgv_pct=15,
+    convives_par_table=10, marge_materiel_pct=10, tolerance_modif_convives=15,
+    delai_modif_libre_jours=8,
 )
 BUFFET = SimpleNamespace(avec_sandwichs=True, avec_service=True)
 
@@ -43,8 +43,7 @@ class BaguettesTest(SimpleTestCase):
 class PersonnelTest(SimpleTestCase):
     def test_serveurs_et_chauffeurs(self):
         postes = rules.besoins_personnel(rules.calculer_besoins(120, BUFFET, P))
-        self.assertEqual(postes, {"commis": 2, "serveur": 5, "maitre_hotel": 2, "chauffeur": 1})
-        self.assertEqual(rules.besoins_personnel(rules.calculer_besoins(210, BUFFET, P))["chauffeur"], 2)
+        self.assertEqual(postes, {"commis": 2, "serveur": 8, "maitre_hotel": 2, "chauffeur": 2})
 
 
 class ComparaisonTest(SimpleTestCase):
@@ -52,25 +51,21 @@ class ComparaisonTest(SimpleTestCase):
         diffs = rules.comparer(rules.calculer_besoins(120, BUFFET, P), rules.calculer_besoins(150, BUFFET, P))
         self.assertEqual(rules.departements_impactes(diffs), ["cuisine", "magasin", "rh", "evenementiel"])
         serveurs = next(d for d in diffs if d.libelle == "Serveurs")
-        self.assertEqual((serveurs.avant, serveurs.apres, serveurs.delta), (5, 6, 1))
+        self.assertEqual((serveurs.avant, serveurs.apres, serveurs.delta), (8, 10, 2))
 
 
 class ControleCGVTest(SimpleTestCase):
-    def test_dans_les_delais(self):
-        r = rules.controler_modification(120, 150, 15, P)
-        self.assertFalse(r.direction_requise)
-        self.assertEqual(r.controles[0].niveau, "ok")
+    def test_petit_ecart_libre_jusqu_a_j8(self):
+        self.assertTrue(rules.controler_modification(120, 135, 8, P).libre)
+        self.assertTrue(rules.controler_modification(120, 105, 8, P).libre)
 
-    def test_tardive_sans_direction(self):
-        r = rules.controler_modification(120, 150, 9, P)  # +25 % à J-9
-        self.assertFalse(r.direction_requise)
-        self.assertEqual(r.controles[0].niveau, "attention")
+    def test_ecart_trop_grand_ou_trop_tard(self):
+        self.assertFalse(rules.controler_modification(120, 136, 30, P).libre)
+        self.assertFalse(rules.controler_modification(120, 125, 7, P).libre)
 
-    def test_tres_tardive_direction(self):
-        self.assertTrue(rules.controler_modification(120, 130, 3, P).direction_requise)
-
-    def test_hausse_forte_direction(self):
-        self.assertTrue(rules.controler_modification(100, 140, 20, P).direction_requise)
+    def test_surfacturation_seulement_hors_cgv(self):
+        self.assertEqual(rules.controler_modification(120, 150, 9, P, 68).supplement_htva, 306.0)
+        self.assertEqual(rules.controler_modification(120, 130, 9, P, 68).supplement_htva, 0)
 
     def test_baisse_tardive_reste_facturable(self):
         r = rules.controler_modification(120, 100, 7, P)

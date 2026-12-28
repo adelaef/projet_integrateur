@@ -38,6 +38,9 @@ class MockGateway(BaseGateway):
     def arbitrer(self, modif, accepte, commentaire):
         pass
 
+    def retirer_modification(self, modif, motif):
+        self.tracer(modif.commande, "odoo", "Révision ramenée au nombre confirmé", motif)
+
     def reporter(self, commande, motif):
         self.tracer(commande, "odoo", "Report : nouvelle révision (OCA sale_order_revision)", motif)
         return None

@@ -16,7 +16,7 @@ Tirée des droits réels du prototype ([`portail/roles.py`](../portail/roles.py)
 | 4 | Confirmer la commande | **A/R** | I | I | I | I | I | I | C | — |
 | 5 | Demander une modification (ex. 120 → 150) | **A/R** | C | C | C | C | — | I | C | — |
 | 6 | Donner l'accord de son département (cuisine, magasin, RH, événementiel) * | I | **A/R** | **A/R** | **A/R** | **A/R** | — | I | — | — |
-| 7 | Arbitrer un refus ou une alerte CGV (délai < 5 jours, hausse > 30 %) * | I | C | C | C | C | — | **A/R** | — | — |
+| 7 | Arbitrer le refus d'un département * | I | C | C | C | C | — | **A/R** | — | — |
 | 8 | Appliquer la nouvelle version (confirmer v2) | **A/R** | I | I | I | I | I | I | I | I |
 | 9 | Calculer et lancer la production (baguettes) | I | **A/R** | — | — | — | — | I | — | — |
 | 10 | Passer les achats de la cuisine | — | **A/R** | I | — | — | — | I | — | — |
@@ -36,12 +36,12 @@ Tirée des droits réels du prototype ([`portail/roles.py`](../portail/roles.py)
 - **Un seul A par ligne**, sauf la ligne 6 : chaque département répond **de son propre accord** (quatre accords indépendants, chacun du ressort d'un département).
 - **Chaque écran appartient à un rôle** : un compte cuisine ne peut pas ouvrir l'écran de la direction. Cette séparation est vérifiée par des tests automatiques.
 - **Le commercial saisit une fois** (lignes 1, 2, 4, 5, 8) ; les départements ne ressaisissent rien, ils décident (ligne 6) et reçoivent le résultat.
-- **La direction n'intervient que sur exception** (ligne 7) : refus d'un département ou règle CGV déclenchée. Sinon elle est informée.
+- **La direction n'intervient que sur exception** (ligne 7) : le refus d'un département. Sinon elle est informée.
 - **Le client et l'extra n'ont pas de compte** : ils agissent par un lien unique (lignes 3, 5 pour le client, 13 pour l'extra).
 
 ## Points à confirmer avec le client
 
 - **Annuler ou reporter (ligne 15) :** dans le prototype, le commercial l'applique directement, sans accord des départements. C'est une hypothèse. La direction pourrait devoir arbitrer.
-- **Seuils des règles CGV (ligne 7) :** 5 jours et 30 % sont des hypothèses du prototype.
+- **Seuils des règles CGV (ligne 6) :** ± 15 personnes et J-8 sont des hypothèses du prototype. Dans ces limites, aucun accord n'est demandé : la ligne 6 ne s'applique pas.
 - **Facturation (ligne 16) :** qui, chez Traiteur Géraldine, tient ce rôle (comptabilité interne, direction, commercial) n'est pas établi.
 - **Personnel (ligne 12) :** les disponibilités restent dans Shyfter ; le prototype simule cet échange.

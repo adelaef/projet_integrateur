@@ -38,6 +38,42 @@ class ScenarioTest(TestCase):
         self.assertEqual(c.versions.count(), 2)
         self.assertTrue(c.journal.filter(action__contains="révision v2").exists())
 
+    def test_petite_modification_sans_accord(self):
+        jour = self.mariage.date_evenement  # J-9, +10 personnes : dans les CGV
+        modif = services.demander_modification(self.mariage, 130, "", par="commercial")
+        c = Commande.objects.get(pk=self.mariage.pk)
+        self.assertEqual(modif.accords.count(), 0)
+        self.assertEqual(modif.statut, Modification.APPLIQUEE)
+        self.assertEqual((c.nb_convives, c.version, c.statut, c.date_evenement),
+                         (130, 2, Commande.CONFIRMEE, jour))
+
+    def test_la_tolerance_ne_se_cumule_pas(self):
+        services.demander_modification(self.mariage, 135, "", par="client")
+        c = Commande.objects.get(pk=self.mariage.pk)
+        controle, _ = services.simuler_modification(c, 150)
+        self.assertFalse(controle.libre)
+        self.assertEqual(controle.supplement_htva, 306.0)  # 30 couverts au-delà des 120 acceptés
+
+    def test_retrait_debloque_la_commande(self):
+        modif = services.demander_modification(self.mariage, 150, "", par="commercial")
+        services.retirer_modification(modif, "Le client renonce", par="commercial")
+        c = Commande.objects.get(pk=self.mariage.pk)
+        self.assertEqual((c.statut, c.nb_convives, modif.statut), (Commande.CONFIRMEE, 120, Modification.RETIREE))
+        services.annuler_commande(c, "Essai", par="commercial")
+
+    def test_le_client_voit_le_prix_avant_d_envoyer(self):
+        url = reverse("portail:client_devis", args=[self.mariage.token_client])
+        r = self.client.post(url, {"action": "modifier", "nb_apres": 150})
+        self.assertContains(r, "Dont un supplément")
+        self.assertFalse(self.mariage.modifications.exists())
+        self.client.post(url, {"action": "modifier", "nb_apres": 150, "confirme": "1"})
+        self.assertTrue(self.mariage.modifications.exists())
+
+    def test_lien_expire_apres_l_evenement(self):
+        url = reverse("portail:client_devis", args=[self.mariage.token_client])
+        with self.settings(LIEN_VALIDITE_JOURS=-30):
+            self.assertEqual(self.client.get(url).status_code, 410)
+
     def test_refus_puis_arbitrage(self):
         modif = services.demander_modification(self.mariage, 150, "", par="commercial")
         accords = list(modif.accords.all())
@@ -66,7 +102,7 @@ class ScenarioTest(TestCase):
         services.appliquer_modification(Modification.objects.get(pk=modif.pk))
         confirmee = Mission.objects.filter(commande=self.mariage, statut=Mission.CONFIRMEE).first()
         self.assertTrue(confirmee.a_relire)
-        # 150 convives → 6 serveurs : un poste de plus à pourvoir
+        # 150 convives → 10 serveurs : des postes en plus à pourvoir
         self.assertGreater(services.affecter_equipe(Commande.objects.get(pk=self.mariage.pk)), 0)
 
     def test_ecrans_par_role_en_moins_de_3_clics(self):
@@ -82,6 +118,16 @@ class ScenarioTest(TestCase):
         self._role("cuisine")
         r = self.client.get(reverse("portail:facturation"))
         self.assertRedirects(r, reverse("portail:accueil"))
+
+    def test_vue_de_poche_repond_sur_les_memes_donnees(self):
+        modif = services.demander_modification(self.mariage, 150, "", par="commercial")
+        self.client.post(reverse("portail:choisir_role"), {"role": "cuisine"})
+        self.assertContains(self.client.get(reverse("portail:poche")), "Pouvez-vous suivre ?")
+        a = modif.accords.get(departement="cuisine")
+        r = self.client.post(reverse("portail:decider", args=[a.pk]), {"poche": "1", "motif_rapide": "Pas assez de temps"})
+        self.assertRedirects(r, reverse("portail:poche"))
+        a.refresh_from_db()
+        self.assertEqual((a.decision, a.commentaire), (Accord.REFUSE, "Pas assez de temps"))
 
     def test_parcours_http_accord_cuisine(self):
         modif = services.demander_modification(self.mariage, 150, "", par="commercial")

@@ -18,12 +18,12 @@ Vérifier que la solution fait ce que les user stories demandent **et** que des 
 
 ## 2. Niveau 1 : tests automatiques (existants)
 
-44 tests, tous réussis au dernier commit (`python manage.py test portail`). Ils tournent sur la passerelle **simulée** (Odoo et Shyfter ne sont pas appelés).
+49 tests, tous réussis à la dernière exécution (`python manage.py test portail`). Ils tournent sur la passerelle **simulée** (Odoo et Shyfter ne sont pas appelés).
 
 | Famille | Nombre | Ce que ça vérifie |
 |---|---|---|
-| Règles métier (`test_rules.py`) | 12 | Quantités de baguettes (règle de terrain, arrondi au-dessus), besoins en personnel, départements concernés, règles CGV (délai, hausse), baisse tardive facturable |
-| Parcours et écrans (`test_flux.py`, scénario principal) | 12 | Modification 120 → 150, accords, refus puis arbitrage, mise à jour des missions, un écran par rôle atteignable en un clic, rôles séparés, lien client, lien extra sans compte, facture Peppol, aperçu dynamique |
+| Règles métier (`test_rules.py`) | 11 | Quantités de baguettes (règle de terrain, arrondi au-dessus), besoins en personnel, départements concernés, règles CGV (écart de ± 15 personnes, J-8), baisse tardive facturable |
+| Parcours et écrans (`test_flux.py`, scénario principal) | 18 | Tolérance non cumulable, retrait d’une modification, prix montré au client, lien expiré, vue de poche, petite modification sans accord, modification 120 → 150, accords, refus puis arbitrage, mise à jour des missions, un écran par rôle atteignable en un clic, rôles séparés, lien client, lien extra sans compte, facture Peppol, aperçu dynamique |
 | Retrouver, annuler, reporter | 7 | Recherche par client, référence, statut, période ; report avec ancienne date conservée ; annulation motivée |
 | Connexion et droits | 7 | Redirection sans compte, rôle issu du groupe, seule la direction change les modules, écran masqué si module désactivé |
 | Mode démo | 4 | Connexion en un clic, refus hors démo, seuls les rôles internes |
@@ -40,7 +40,7 @@ Vérifier que la solution fait ce que les user stories demandent **et** que des 
 | E1 | Commercial : modifier le mariage de 120 à 150 convives | Quatre accords demandés, référence S…-01 | Version -01 en brouillon avec le circuit d'accord | |
 | E2 | Cuisine, Magasin, Événementiel : accepter | Accords enregistrés | Étapes d'accord validées | |
 | E3 | RH : refuser avec motif | Refus visible, passe à l'arbitrage | Refus enregistré | |
-| E4 | Direction : accepter avec un motif | Arbitrage enregistré, commercial prévenu | Règle CGV passée outre, circuit validé | |
+| E4 | Direction : accepter avec un motif | Arbitrage enregistré, commercial prévenu | Circuit validé après le refus | |
 | E5 | Commercial : confirmer la version 2 | 150 convives, 25 baguettes par sorte | Version -01 confirmée, fabrication de 150, ancienne version annulée | |
 | E6 | Commercial : reporter au 21/12 | Version 3, nouvelle date | Version -02 confirmée, date d'engagement mise à jour | |
 | E7 | Commercial : annuler une autre commande | Bandeau « annulée » | Commande et fabrication annulées | |
@@ -93,7 +93,7 @@ Le passage en production n'est autorisé que si **tous** les critères suivants 
 
 | # | Critère | Seuil proposé | Statut actuel |
 |---|---|---|---|
-| G1 | Tests automatiques | 100 % réussis | ✅ 44/44 |
+| G1 | Tests automatiques | 100 % réussis | ✅ 49/49 |
 | G2 | Bout en bout avec Odoo (E1 à E8) | 8/8 sans erreur, rejoué sur base propre | ⏳ vérifié à la main, à refaire sur base remise à zéro avant l'oral |
 | G3 | Aucune anomalie bloquante ouverte | 0 anomalie de gravité « bloquante » | ⏳ registre à tenir |
 | G4 | Jeu de rôle | Chaque tâche réussie sans aide par au moins 5 membres sur 6 | ⏳ à faire |

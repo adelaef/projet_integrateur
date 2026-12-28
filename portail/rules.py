@@ -79,7 +79,7 @@ def calculer_besoins(nb_convives, formule, p):
             Ligne("rh", "maitre_hotel", "Maîtres d'hôtel", ceil(n / p.convives_par_maitre_hotel),
                   "personnes", HYPOTHESE),
         ]
-    lignes.append(Ligne("rh", "chauffeur", "Chauffeurs", 2 if n > p.seuil_second_chauffeur else 1,
+    lignes.append(Ligne("rh", "chauffeur", "Chauffeurs", p.chauffeurs_par_evenement,
                         "personnes", HYPOTHESE))
     return lignes
 
@@ -134,23 +134,27 @@ class Controle:
 class ResultatControle:
     jours_avant: int
     controles: list = field(default_factory=list)
-    direction_requise: bool = False
+    libre: bool = False  # dans les CGV : aucun accord à demander
     bloquant: bool = False
     nb_facturable_min: int = 0
+    supplement_htva: float = 0
 
     def as_dict(self):
         return {
             "jours_avant": self.jours_avant,
-            "direction_requise": self.direction_requise,
+            "libre": self.libre,
             "bloquant": self.bloquant,
             "nb_facturable_min": self.nb_facturable_min,
+            "supplement_htva": self.supplement_htva,
             "controles": [{"niveau": c.niveau, "message": c.message} for c in self.controles],
         }
 
 
-def controler_modification(nb_avant, nb_apres, jours_avant, p):
+def controler_modification(nb_avant, nb_apres, jours_avant, p, prix_par_convive=0, nb_reference=None):
     """Contrôle d'une modification du nombre de convives selon les CGV (hypothèses à valider)."""
     r = ResultatControle(jours_avant=jours_avant)
+    # Tolérance comptée depuis le nombre accepté, pas depuis la dernière version : pas de cumul.
+    reference = nb_avant if nb_reference is None else nb_reference
     delta = nb_apres - nb_avant
 
     if jours_avant < 0:
@@ -162,28 +166,25 @@ def controler_modification(nb_avant, nb_apres, jours_avant, p):
         r.controles.append(Controle("bloquant", "Le nombre de convives est identique."))
         return r
 
-    if jours_avant >= p.delai_modif_libre_jours:
-        r.controles.append(Controle("ok", f"J-{jours_avant} : modification dans les délais des CGV."))
-    elif jours_avant >= p.delai_modif_direction_jours:
-        r.controles.append(Controle(
-            "attention", f"J-{jours_avant} : modification tardive, accord des départements concernés requis."))
+    r.libre = abs(nb_apres - reference) <= p.tolerance_modif_convives and jours_avant >= p.delai_modif_libre_jours
+    regle = f"± {p.tolerance_modif_convives} personnes jusqu'à J-{p.delai_modif_libre_jours}"
+    if r.libre:
+        r.controles.append(Controle("ok", f"J-{jours_avant} : dans les CGV ({regle}), aucun accord requis."))
     else:
-        r.direction_requise = True
         r.controles.append(Controle(
-            "attention", f"J-{jours_avant} : moins de {p.delai_modif_direction_jours} jours, "
-                         "la direction arbitre."))
+            "attention", f"J-{jours_avant} : hors CGV ({regle}, à partir des {reference} personnes acceptées), "
+                         "accord des 4 équipes requis."))
 
     if delta > 0:
         hausse_pct = round(delta * 100 / nb_avant) if nb_avant else 100
-        if hausse_pct > p.hausse_max_sans_direction_pct:
-            r.direction_requise = True
-            r.controles.append(Controle(
-                "attention", f"Hausse de {hausse_pct} % (> {p.hausse_max_sans_direction_pct} %) : "
-                             "arbitrage de la direction."))
-        else:
-            r.controles.append(Controle("info", f"Hausse de {hausse_pct} %."))
-        if nb_avant <= p.seuil_second_chauffeur < nb_apres:
-            r.controles.append(Controle("info", "Passage au-dessus du seuil : un second chauffeur est nécessaire."))
+        r.controles.append(Controle("info", f"Hausse de {hausse_pct} %."))
+        if not r.libre:
+            ajoutes = max(nb_apres - reference, 0)
+            r.supplement_htva = round(ajoutes * float(prix_par_convive) * p.surfacturation_hors_cgv_pct / 100, 2)
+            if r.supplement_htva:
+                r.controles.append(Controle(
+                    "attention", f"Hors CGV : supplément de {p.surfacturation_hors_cgv_pct} % sur les "
+                                 f"{ajoutes} couverts ajoutés ({r.supplement_htva:.2f} € HTVA)."))
     else:
         if jours_avant < p.delai_modif_libre_jours:
             r.nb_facturable_min = nb_avant

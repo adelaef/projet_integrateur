@@ -3,7 +3,7 @@
 {% block content %}
 <p class="etiquette">{{ c.reference }} · v{{ c.version }} · J-{{ c.jours_avant }}</p>
 <h1 class="mt-1 text-3xl font-semibold">Modifier : {{ c.titre }}</h1>
-<p class="mt-1 text-muted">Vous encodez une seule fois. Le système recalcule tout, vérifie les CGV et demande l'accord des seuls départements concernés.</p>
+<p class="mt-1 text-muted">Vous encodez une seule fois. Le système recalcule tout, vérifie les CGV et demande l'accord des départements concernés seulement hors CGV.</p>
 <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
   <form method="post" class="carte h-fit space-y-4">
     {% csrf_token %}
@@ -16,7 +16,7 @@
       {% for e in form.nb_apres.errors %}<p class="mt-1 text-sm text-rouge">{{ e }}</p>{% endfor %}
     </div>
     {% include "portail/_champ.html" with f=form.motif %}
-    <button class="btn-primaire w-full">Demander les accords</button>
+    <button class="btn-primaire w-full">Enregistrer la modification</button>
   </form>
   <div id="apercu" aria-live="polite"><div class="carte text-muted">Calcul…</div></div>
 </div>

@@ -3,6 +3,9 @@
 {% block content %}
 <p class="etiquette">Bonjour · {{ role_info.label }}</p>
 <h1 class="mt-1 text-3xl font-semibold">Vos applications</h1>
+<div class="kpis">
+  {% for k in kpis %}<a href="{% url k.route %}" class="kpi{% if k.alerte %} alerte{% endif %}"><b>{{ k.v }}</b><span>{{ k.l }}</span></a>{% endfor %}
+</div>
 
 {% load static %}
 <div class="lanceur">
@@ -49,6 +52,18 @@
         <span class="badge bg-ambreclair text-ambre">Relancer</span></li>
       {% endfor %}
       {% if not pretes and not demandes and not relances %}<li class="py-3 text-muted">Rien en attente.</li>{% endif %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if en_retard %}
+  <section class="carte">
+    <h2 class="text-xl font-semibold">Accords en retard (plus de 24 h)</h2>
+    <ul class="mt-3 divide-y divide-ligne text-sm">
+      {% for m in en_retard %}
+      <li class="flex items-center justify-between gap-3 py-3"><span><b>{{ m.commande.titre }}</b> · {{ m.nb_avant }} → {{ m.nb_apres }}</span>
+        <a class="btn-sec text-sm" href="{% url 'portail:commande' m.commande_id %}">Ouvrir</a></li>
+      {% endfor %}
     </ul>
   </section>
   {% endif %}

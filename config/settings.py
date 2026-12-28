@@ -96,6 +96,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 PORTAIL_ROLE_LIBRE = os.environ.get("PORTAIL_ROLE_LIBRE") == "1"
 # Mode démo : connexion en un clic à chaque compte fictif (tuiles + sélecteur de compte). Actif en local ;
 # en ligne, PORTAIL_DEMO=1 pour la démo publique (données fictives), absent pour couper.
+# Liens client et extra : valables jusqu'à ce nombre de jours après l'événement.
+LIEN_VALIDITE_JOURS = int(os.environ.get("LIEN_VALIDITE_JOURS", "30"))
 PORTAIL_DEMO = os.environ.get("PORTAIL_DEMO", "1" if DEBUG else "0") == "1"
 LOGIN_URL = "portail:connexion"
 LOGIN_REDIRECT_URL = "portail:accueil"

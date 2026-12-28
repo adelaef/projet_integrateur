@@ -10,8 +10,14 @@
   <span class="badge {{ c.statut|couleur_statut }} !text-sm">{{ c.get_statut_display }}</span>
 </div>
 
+{% if etapes %}
+<ol class="etapes" aria-label="Avancement du dossier">
+  {% for e in etapes %}<li class="{{ e.etat }}" data-n="{{ e.n }}"{% if e.etat == "ici" %} aria-current="step"{% endif %}>{{ e.nom }}</li>{% endfor %}
+</ol>
+{% endif %}
+
 <div class="mt-5 grid gap-3 sm:grid-cols-4">
-  <div class="carte"><p class="etiquette">Date</p><p class="mt-1 font-display text-xl font-semibold">{{ c.date_evenement|date:"l j F" }}</p><p class="text-sm text-muted">J-{{ c.jours_avant }}{% if c.heure_debut %} · {{ c.heure_debut|time:"H:i" }}{% endif %}</p></div>
+  <div class="carte"><p class="etiquette">Date</p><p class="mt-1 font-display text-xl font-semibold">{{ c.date_evenement|date:"l j F" }}</p><p class="text-sm text-muted">{% if c.jours_avant >= 0 %}J-{{ c.jours_avant }}{% else %}passé{% endif %}{% if c.heure_debut %} · {{ c.heure_debut|time:"H:i" }}{% endif %}</p></div>
   <div class="carte"><p class="etiquette">Convives</p><p class="mt-1 font-display text-xl font-semibold">{{ c.nb_convives }}</p><p class="text-sm text-muted">{{ c.nb_vegetariens }} végétariens{% if c.allergies %} · {{ c.allergies }}{% endif %}</p></div>
   <div class="carte"><p class="etiquette">Lieu</p><p class="mt-1 font-semibold">{{ c.lieu }}</p></div>
   <div class="carte"><p class="etiquette">Montant</p><p class="mt-1 font-display text-xl font-semibold">{{ c.montant_htva|euros }} HTVA</p><p class="text-sm text-muted">{{ c.formule.nom }}{% if c.nb_facturable_min > c.nb_convives %} · {{ c.nb_facturable_min }} facturables{% endif %}</p></div>
@@ -56,6 +62,15 @@
   </div>
   {% if role == "commercial" and modif.statut == "prete" %}
   <form method="post" action="{% url 'portail:appliquer' modif.pk %}" class="mt-4">{% csrf_token %}<button class="btn-ok">Confirmer la version {{ c.version|add:1 }} et prévenir le client</button></form>
+  {% endif %}
+  {% if role == "commercial" or role == "direction" %}
+  <form method="post" action="{% url 'portail:retirer' modif.pk %}" class="mt-4 flex flex-wrap items-end gap-2">{% csrf_token %}
+    <div class="min-w-[220px] flex-1">
+      <label for="motif-retrait" class="mb-1 block text-xs font-semibold text-muted">Motif du retrait</label>
+      <input id="motif-retrait" name="motif" maxlength="150" required class="w-full rounded-xl border border-ligne px-3 py-2.5">
+    </div>
+    <button class="btn-ko">Retirer la modification</button>
+  </form>
   {% endif %}
 </section>
 {% endif %}

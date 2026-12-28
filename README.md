@@ -27,7 +27,7 @@ Ouvrir http://localhost:8000, choisir un rôle.
 Configuration (règles, formules) : http://localhost:8000/admin (identifiant `admin`, mot de passe `admin-demo`).
 Avant chaque démo : `python manage.py seed_demo --reset`.
 
-Tests : `python manage.py test portail` (31 tests : règles, flux complets, séparation des rôles, recherche, annulation et report).
+Tests : `python manage.py test portail` (49 tests : règles, flux complets, séparation des rôles, recherche, annulation et report).
 
 ## Le scénario de démonstration (flux 4 du dossier)
 
@@ -92,21 +92,26 @@ activité de la direction (UC11).
 | Règle | Source | Valeur |
 |-------|--------|--------|
 | Baguettes | **terrain** (fiche de production) | baguette coupée en 6, 4 morceaux par convive (1 par sorte, 4 sortes). 30 couverts = 20 baguettes |
-| Serveurs | hypothèse | 1 pour 25 convives |
+| Serveurs | hypothèse | 1 pour 15 convives |
 | Maîtres d'hôtel | hypothèse | 1 pour 100 |
-| Chauffeurs | hypothèse | 2 au-delà de 200 convives |
+| Chauffeurs | hypothèse | 2 par événement |
+| Supplément hors CGV | hypothèse CGV | 15 % sur les couverts ajoutés |
 | Vaisselle | hypothèse | 3 assiettes, 2 verres par convive, +10 % de casse |
-| Modification libre | hypothèse CGV | ≥ J-10 |
-| Arbitrage direction | hypothèse CGV | < J-5, hausse > 30 % ou refus d'un département |
-| Baisse tardive | hypothèse CGV | l'ancien nombre reste facturable |
+| Modification sans accord | hypothèse CGV | ± 15 personnes, jusqu'à J-8 |
+| Accord des 4 départements | hypothèse CGV | au-delà de ± 15 personnes ou après J-8 |
+| Arbitrage direction | hypothèse CGV | seulement après le refus d'un département |
+| Baisse tardive (après J-8) | hypothèse CGV | l'ancien nombre reste facturable |
 
 Toutes les hypothèses sont modifiables dans l'admin (« Paramètres des règles ») et **doivent être validées avec Traiteur Géraldine**.
 
 ## Limites connues (à dire à l'oral)
 
+- La « vue de poche » (module optionnel) donne au terrain un écran à gros boutons sur les mêmes données. Parcours de démonstration : `docs/PARCOURS_DEMO.md`.
 - Les comptes de démo sont fictifs (un par rôle, mot de passe `demo-<identifiant>` en local). Le menu « Qui êtes-vous ? » n'existe plus que si `PORTAIL_ROLE_LIBRE=1`.
 - Activer ou désactiver un module (Facturation, Achats, Inventaire, Fabrication, Shyfter) masque l'écran du portail ; cela ne désinstalle rien dans Odoo.
 - Les connecteurs Shyfter et SMS sont simulés : il faut les clés d'API du client.
+- La tolérance de ± 15 personnes se compte depuis le dernier nombre validé par les équipes (sinon depuis la confirmation) : elle ne se cumule pas.
+- Les liens client et extra expirent 30 jours après l’événement.
 - Les règles autres que les baguettes sont des hypothèses.
 - Un report s'applique directement (sans circuit d'accord des départements) : hypothèse à valider.
 - Pas de gestion des paiements ni des acomptes (Odoo s'en charge : `prepayment_percent`).

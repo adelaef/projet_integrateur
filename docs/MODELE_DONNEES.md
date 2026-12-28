@@ -78,7 +78,6 @@ erDiagram
         string demandee_par
         string statut "en_accord, a_arbitrer, prete, appliquee, refusee"
         json controles "regles CGV evaluees"
-        bool direction_requise
         string decision_direction
         datetime cree_le
         datetime cloturee_le
@@ -118,12 +117,12 @@ erDiagram
         int convives_par_serveur "hypothese"
         int convives_par_maitre_hotel "hypothese"
         int convives_par_commis "hypothese"
-        int seuil_second_chauffeur "hypothese"
+        int chauffeurs_par_evenement "hypothese"
+        int surfacturation_hors_cgv_pct "hypothese"
         int convives_par_table "hypothese"
         int marge_materiel_pct "hypothese"
-        int delai_modif_libre_jours "modification libre au-dela de 10 jours"
-        int delai_modif_direction_jours "direction arbitre sous 5 jours"
-        int hausse_max_sans_direction_pct "30 pour cent"
+        int tolerance_modif_convives "sans accord: plus ou moins 15 personnes"
+        int delai_modif_libre_jours "sans accord jusqu a J-8"
         int delai_relance_devis_heures
         decimal taux_tva_pct
     }
@@ -144,7 +143,7 @@ erDiagram
 |---|---|---|
 | Devis, bon de commande, révisions (S00034, S00034-01…) | Odoo (Ventes + OCA `sale_order_revision`) | `COMMANDE.odoo_ref` |
 | Accords par département côté Odoo | Odoo (OCA `sale_tier_validation`) | un accord du portail = une étape d'accord Odoo |
-| Règles CGV (< 5 jours, > 30 %) | Odoo (OCA `sale_exception`) et `portail/rules.py` | `MODIFICATION.controles` |
+| Règles CGV (± 15 personnes, J-8) | Odoo (OCA `sale_exception`) et `portail/rules.py` | `MODIFICATION.controles` |
 | Recettes, ordres de fabrication, achats, stock | Odoo (Fabrication, Achats, Inventaire + OCA `mrp_bom_line_formula_quantity`) | quantités calculées affichées aux écrans Cuisine et Magasin |
 | Factures, envoi Peppol | Odoo (Facturation, Peppol) | `COMMANDE.facture_ref`, `facture_canal` |
 | Disponibilités et dossier du personnel | Shyfter (conservé) | `MISSION.personne` (nom fictif dans le prototype) |

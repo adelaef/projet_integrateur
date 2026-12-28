@@ -4,6 +4,9 @@ Les vues restent minces : elles appellent ces fonctions, qui appliquent les règ
 mettent à jour la base et appellent les systèmes externes via le connecteur.
 """
 
+from datetime import timedelta
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
@@ -79,9 +82,28 @@ def transmettre_personnel(commande):
 
 
 # UC6 — Modification tardive (une seule saisie, recalcul, contrôle CGV)
+def nb_accepte(commande):
+    """Dernier nombre validé par les équipes, sinon celui de la confirmation."""
+    accordee = (commande.modifications.filter(statut=Modification.APPLIQUEE, accords__isnull=False)
+                .order_by("-cloturee_le").first())
+    if accordee:
+        return accordee.nb_apres
+    premiere = commande.versions.order_by("numero").first()
+    return premiere.nb_convives if premiere else commande.nb_convives
+
+
+def montant_apres(commande, nb, controle):
+    """(HTVA, TVAC) de la commande si la modification passe."""
+    facturables = max(nb, controle.nb_facturable_min, commande.nb_facturable_min)
+    htva = (commande.formule.prix_par_convive * facturables + commande.supplement_htva
+            + Decimal(str(controle.supplement_htva))).quantize(Decimal("0.01"))
+    return htva, (htva * (1 + Parametres.get().taux_tva_pct / 100)).quantize(Decimal("0.01"))
+
+
 def simuler_modification(commande, nb_apres):
     p = Parametres.get()
-    controle = rules.controler_modification(commande.nb_convives, nb_apres, commande.jours_avant, p)
+    controle = rules.controler_modification(commande.nb_convives, nb_apres, commande.jours_avant, p,
+                                            commande.formule.prix_par_convive, nb_accepte(commande))
     diffs = rules.comparer(besoins(commande), besoins(commande, nb_apres))
     return controle, diffs
 
@@ -93,18 +115,20 @@ def demander_modification(commande, nb_apres, motif, par):
         raise ValueError(controle.controles[0].message)
     modif = Modification.objects.create(
         commande=commande, nb_avant=commande.nb_convives, nb_apres=nb_apres, motif=motif,
-        demandee_par=ROLES_LABEL.get(par, par), controles=controle.as_dict(),
-        direction_requise=controle.direction_requise)
-    depts = rules.departements_impactes(diffs)
+        demandee_par=ROLES_LABEL.get(par, par), controles=controle.as_dict())
+    depts = [] if controle.libre else list(rules.DEPARTEMENTS)  # les 4 équipes
     for d in depts:
         Accord.objects.create(modification=modif, departement=d)
     commande.statut = Commande.MODIF
     commande.odoo_ref = get_gateway().ouvrir_modification(commande, modif, depts) or commande.odoo_ref
     commande.save(update_fields=["statut", "odoo_ref"])
+    accords = ("accords demandés : " + ", ".join(rules.DEPARTEMENTS[d] for d in depts)
+               if depts else "dans les CGV, aucun accord requis")
     get_gateway().tracer(commande, "portail", "Modification demandée",
-                         f"{modif.nb_avant} → {modif.nb_apres} · accords demandés : "
-                         + ", ".join(rules.DEPARTEMENTS[d] for d in depts))
+                         f"{modif.nb_avant} → {modif.nb_apres} · {accords}")
     _evaluer(modif)
+    if controle.libre:  # dans les CGV : la nouvelle version est créée tout de suite
+        appliquer_modification(modif)
     return modif
 
 
@@ -113,11 +137,32 @@ def _evaluer(modif):
     accords = list(modif.accords.all())
     if any(a.decision == Accord.ATTENTE for a in accords):
         return
-    if any(a.decision == Accord.REFUSE for a in accords) or modif.direction_requise:
+    if any(a.decision == Accord.REFUSE for a in accords):
         modif.statut = Modification.A_ARBITRER
     else:
         modif.statut = Modification.PRETE
     modif.save(update_fields=["statut"])
+
+
+EN_COURS = [Modification.EN_ACCORD, Modification.A_ARBITRER, Modification.PRETE]
+
+
+@transaction.atomic
+def retirer_modification(modif, motif, par):
+    """Sortie de secours : la commande revient à son état confirmé."""
+    if modif.statut not in EN_COURS:
+        raise ValueError("Cette modification est déjà close.")
+    if not motif.strip():
+        raise ValueError("Le motif est obligatoire : il reste dans l'historique.")
+    get_gateway().retirer_modification(modif, motif)
+    _cloturer(modif, Modification.RETIREE)
+    get_gateway().tracer(modif.commande, "portail", f"Modification retirée ({ROLES_LABEL.get(par, par)})", motif)
+
+
+def modifications_en_retard(heures=24):
+    """Accords attendus depuis trop longtemps."""
+    limite = timezone.now() - timedelta(hours=heures)
+    return Modification.objects.filter(statut=Modification.EN_ACCORD, cree_le__lt=limite).select_related("commande")
 
 
 # UC7 — Circuit d'accord
@@ -169,6 +214,7 @@ def appliquer_modification(modif):
     commande.nb_convives = modif.nb_apres
     commande.nb_facturable_min = max(commande.nb_facturable_min,
                                      modif.controles.get("nb_facturable_min", 0))
+    commande.supplement_htva += Decimal(str(modif.controles.get("supplement_htva", 0)))
     commande.version += 1
     commande.save()
     motif = f"{modif.nb_avant} → {modif.nb_apres} convives" + (f" · {modif.motif}" if modif.motif else "")

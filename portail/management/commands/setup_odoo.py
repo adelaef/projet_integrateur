@@ -6,7 +6,7 @@
 Crée, s'ils n'existent pas encore :
 - un utilisateur par département (cuisine, magasin, rh, evenementiel) et un pour la direction ;
 - le circuit d'accord (OCA base_tier_validation / sale_tier_validation) : une étape par département ;
-- les règles CGV (OCA sale_exception) : modification à moins de 5 jours, hausse de plus de 30 % ;
+- les règles CGV (OCA sale_exception) : modification hors ± 15 personnes ou après J-8 ;
 - les formules vendues et la recette des baguettes calculée par formule (OCA mrp_bom_line_formula_quantity).
 
 Les seuils (5 jours, 30 %) reprennent les hypothèses des paramètres du portail et doivent rester alignés.
@@ -25,17 +25,9 @@ FORMULES = [
     ("Repas collectivité", 9.50, False),
 ]
 
-REGLE_DELAI = """
-jours = (self.commitment_date.date() - self.date_order.date()).days if self.commitment_date else 99
-result = bool(self.x_circuit_accord) and jours < 5
-"""
-
-REGLE_HAUSSE = """
-avant = self.old_revision_ids.filtered(lambda r: r.revision_number == self.revision_number - 1)
-nb_avant = sum(avant.order_line.mapped("product_uom_qty"))
-nb_apres = sum(self.order_line.mapped("product_uom_qty"))
-result = bool(self.x_circuit_accord) and bool(nb_avant) and nb_apres > nb_avant * 1.3
-"""
+# x_circuit_accord n'est posé par le portail que pour une modification hors CGV (± 15 personnes, J-8).
+REGLE_CGV = "result = bool(self.x_circuit_accord)"
+ANCIENNES_REGLES = ["Modification à moins de 5 jours", "Hausse de plus de 30 %"]
 
 
 class Command(BaseCommand):
@@ -104,14 +96,14 @@ class Command(BaseCommand):
             "allowed_to_write_under_validation": True, "allowed_to_write_after_validation": True})
         x("tier.validation.exception", "write", [exc], {"field_ids": [(6, 0, champ)]})
 
-        # Règles CGV (OCA sale_exception) : non bloquantes, la direction peut passer outre
-        for nom, code, desc in [
-            ("Modification à moins de 5 jours", REGLE_DELAI, "CGV (hypothèse) : la direction arbitre."),
-            ("Hausse de plus de 30 %", REGLE_HAUSSE, "CGV (hypothèse) : la direction arbitre."),
-        ]:
-            un("exception.rule", [["name", "=", nom]], {
-                "name": nom, "description": desc, "model": "sale.order",
-                "exception_type": "by_py_code", "code": code.strip(), "is_blocking": False})
+        # Règle CGV (OCA sale_exception) : non bloquante, levée une fois les accords obtenus
+        anciennes = x("exception.rule", "search", [["name", "in", ANCIENNES_REGLES]])
+        if anciennes:
+            x("exception.rule", "write", anciennes, {"active": False})
+        nom = "Modification hors CGV"
+        un("exception.rule", [["name", "=", nom]], {
+            "name": nom, "description": "CGV (hypothèse) : ± 15 personnes jusqu'à J-8 ; au-delà, accords requis.",
+            "model": "sale.order", "exception_type": "by_py_code", "code": REGLE_CGV, "is_blocking": False})
 
         # Formules et recette des baguettes (règle terrain : 1 baguette coupée en 6, 1 morceau
         # de chaque sorte par convive → une baguette par sorte pour 6 convives, arrondi au-dessus).
@@ -134,4 +126,4 @@ class Command(BaseCommand):
                                  for b in baguettes]})
 
         self.stdout.write(self.style.SUCCESS(
-            "Odoo configuré : 5 utilisateurs, 4 étapes d'accord, 2 règles CGV, 3 formules, recette des baguettes."))
+            "Odoo configuré : 5 utilisateurs, 4 étapes d'accord, 1 règle CGV, 3 formules, recette des baguettes."))

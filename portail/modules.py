@@ -37,12 +37,14 @@ CONSERVE = [
 
 # Modules que la direction peut activer ou désactiver : l'écran correspondant apparaît ou disparaît du portail.
 OPTIONNELS = {"account": "Facturation", "purchase": "Achats", "stock": "Matériel", "mrp": "Production",
-              "shyfter": "Personnel (RH)"}
+              "shyfter": "Personnel (RH)",
+              "poche": "Vue de poche"}
 # Ces modules suivent un autre : ils n'ont pas d'interrupteur à eux.
 SUIT = {"l10n_be": "account", "account_peppol": "account"}
 # Écran du portail -> module dont il dépend.
 ECRANS = {"portail:facturation": "account", "portail:production": "mrp", "portail:achats": "purchase",
-          "portail:materiel": "stock", "portail:rh_besoins": "shyfter", "portail:rh_missions": "shyfter"}
+          "portail:materiel": "stock", "portail:rh_besoins": "shyfter", "portail:rh_missions": "shyfter",
+          "portail:poche": "poche"}
 
 
 def desactives():
@@ -62,6 +64,7 @@ def ecran_actif(route, off=None):
     return module is None or actif(module, off)
 
 PORTAIL = [
+    ("Vue de poche (optionnelle)", "Un seul écran à gros boutons pour le terrain, sur les mêmes données que le reste.", "Cuisine, magasin, RH, événementiel"),
     ("Accueil par rôle", "2 à 4 actions par métier, sans passer par un menu de modules.", "Tous les rôles"),
     ("Liens uniques (client, extra)", "Pas de compte à créer : un lien avec un jeton suffit pour valider un devis ou lire sa mission.", "Client, externe"),
     ("Fiche mission sur téléphone", "L'extra voit son horaire, son lieu et sa tenue ; tout changement lui est renvoyé.", "Externe"),
@@ -104,6 +107,7 @@ LANCEUR = [
     ]),
     ("Notre code", [
         ("portail", "Portail métier", "portail.svg", "portail:accueil"),
+        ("poche", "Vue de poche", "poche.svg", "portail:poche"),
     ]),
 ]
 # Icônes qui ont déjà leur propre fond arrondi : elles remplissent toute la tuile.
@@ -116,11 +120,12 @@ DETAIL = {
     "mrp": "recettes, ordres de fabrication",
     "purchase": "commandes fournisseurs",
     "sale_order_revision": "une version par modification",
-    "sale_exception": "délai < 5 jours, hausse > 30 %",
+    "sale_exception": "modification hors ± 15 personnes ou après J-8",
     "sale_tier_validation": "un accord par département",
     "mrp_bom_line_formula_quantity": "1 baguette pour 6 convives",
     "shyfter": "personnel flexible",
     "portail": "un écran par rôle",
+    "poche": "écran simplifié pour le terrain",
 }
 
 
@@ -158,6 +163,7 @@ ICONE_ECRAN = {
     "portail:rh_besoins": ("shyfter.png", "Shyfter"),
     "portail:rh_missions": ("shyfter.png", "Shyfter"),
     "portail:modules": ("apps.svg", "Apps"),
+    "portail:poche": ("poche.svg", "Vue de poche"),
 }
 PLEIN_FICHIERS = {"shyfter.png"}
 

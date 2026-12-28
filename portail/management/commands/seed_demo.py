@@ -24,6 +24,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true")
+        parser.add_argument("--vitrine", action="store_true", help="Ajoute un dossier à chaque étape du parcours.")
 
     def _comptes(self):
         # Un compte par rôle (le groupe porte la clé du rôle). En ligne (DEBUG=0), le mot de passe vient de
@@ -41,7 +42,47 @@ class Command(BaseCommand):
                 compte.set_unusable_password()
             compte.save()
 
-    def handle(self, *args, reset=False, **opts):
+    def _vitrine(self, cmd, buffet, cocktail):
+        """Des dossiers fictifs arrêtés à chaque étape, pour que chaque rôle ait quelque chose à faire."""
+        def client(nom, type_):
+            return Client.objects.create(nom=f"{nom} (fictif)", type=type_, email="contact@example.org")
+
+        def confirmee(nom, type_, titre, type_evt, jours, nb, formule, lieu, equipe=True):
+            c = cmd(client(nom, type_), formule, titre, type_evt, jours, nb, f"{lieu} (fictif)")
+            services.envoyer_devis(c)
+            services.confirmer_commande(c, par="client")
+            if equipe:
+                services.affecter_equipe(c)
+                services.envoyer_liens(c)
+                for m in c.missions.all()[1:]:
+                    services.repondre_mission(m, True)
+            return c
+
+        def modification(c, nb, motif, decisions):
+            modif = services.demander_modification(c, nb, motif, par="commercial")
+            for a in modif.accords.all():
+                if a.departement in decisions:
+                    ok = decisions[a.departement]
+                    services.decider_accord(a, ok, "" if ok else "Pas assez de personnel ce jour-là")
+            return modif
+
+        P, E, A = Client.PARTICULIER, Client.ENTREPRISE, Client.COLLECTIVITE
+        modification(confirmee("Atelier Boréal SRL", E, "Lancement produit Boréal", "entreprise", 11, 90, cocktail,
+                               "Halle des Forges, Charleroi"), 130, "Partenaires invités en plus",
+                     {"magasin": True})
+        modification(confirmee("Cercle sportif du Val", A, "Banquet du cercle sportif", "collectivite", 14, 110,
+                               buffet, "Salle du Val, Wavre"), 150, "Deux équipes en plus",
+                     {"cuisine": True, "magasin": True, "evenementiel": True, "rh": False})
+        tout = dict.fromkeys(("cuisine", "magasin", "rh", "evenementiel"), True)
+        modification(confirmee("Fondation Aster", A, "Gala de la fondation Aster", "entreprise", 18, 140, buffet,
+                               "Orangerie Aster, Louvain-la-Neuve"), 170, "Liste d'invités définitive", tout)
+        services.facturer(confirmee("Cabinet Lenoir et associés", E, "Séminaire annuel Lenoir", "entreprise", -4,
+                                    60, cocktail, "Moulin Lenoir, Nivelles"))
+        services.annuler_commande(confirmee("Famille Petit", P, "Baptême de Louise", "prive", 25, 40, cocktail,
+                                            "Maison de village, Éghezée", equipe=False),
+                                  "Cérémonie reportée par la famille", par="commercial")
+
+    def handle(self, *args, reset=False, vitrine=False, **opts):
         if reset:
             JournalIntegration.objects.all().delete()
             Commande.objects.all().delete()
@@ -101,6 +142,9 @@ class Command(BaseCommand):
         # Nouvelle demande à transformer en devis
         cmd(ecole, Formule.objects.get(nom="Repas collectivité"), "Repas de midi, semaine 2",
             "collectivite", 12, 180, "École communale des Tilleuls (fictif)")
+
+        if vitrine:
+            self._vitrine(cmd, buffet, cocktail)
 
         self._comptes()
 

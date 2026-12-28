@@ -6,62 +6,63 @@
 <title>{% block title %}Portail{% endblock %} · Traiteur Géraldine</title>
 <link rel="stylesheet" href="{% static 'portail/app.css' %}">
 <link rel="stylesheet" href="{% static 'portail/launcher.css' %}">
+<link rel="stylesheet" href="{% static 'portail/ui.css' %}">
 <script src="{% static 'portail/vendor/htmx.min.js' %}" defer></script>
 </head>
-<body class="min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="min-h-screen{% if nav %} avec-nav{% endif %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<a class="eviter" href="#contenu">Aller au contenu</a>
+{% block nav %}{% if nav %}
+<aside class="cote">
+  <a href="{% url 'portail:accueil' %}" class="marque">{% include "portail/_logo.html" %}<span><b>Géraldine</b><small>{{ role_info.label }}</small></span></a>
+  <nav aria-label="Menu principal">
+    {% include "portail/_lien_nav.html" with i=nav.accueil %}
+    <p class="section">Mon travail</p>
+    {% for i in nav.metier %}{% include "portail/_lien_nav.html" %}{% endfor %}
+    <p class="section">Général</p>
+    {% for i in nav.general %}{% include "portail/_lien_nav.html" %}{% endfor %}
+  </nav>
+  <p class="pied">Données fictives · ERP {{ gateway_nom }}<br><a href="/admin/">Configuration</a></p>
+</aside>
+<nav class="bas" aria-label="Menu rapide">
+  {% for i in nav.bas %}<a href="{% url i.route %}" class="{% if i.actif %}actif{% endif %}">{% include "portail/_icone.html" with n=i.icone %}<span>{{ i.court }}</span>{% if i.n %}<b class="pion">{{ i.n }}</b>{% endif %}</a>{% endfor %}
+  <details><summary>{% include "portail/_icone.html" with n="menu" %}<span>Menu</span></summary>
+    <div class="feuille">{% for i in nav.metier %}{% include "portail/_lien_nav.html" %}{% endfor %}{% for i in nav.general %}{% include "portail/_lien_nav.html" %}{% endfor %}{% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec w-full">Se déconnecter</button></form>{% endif %}</div>
+  </details>
+</nav>
+{% endif %}{% endblock %}
+<div class="page">
 {% block header %}
-<header class="border-b border-ligne bg-white">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-    <a href="{% url 'portail:accueil' %}" class="flex items-center gap-2.5 no-underline">
-      {% include "portail/_logo.html" %}
-      <span class="leading-tight">
-        <span class="block font-display text-lg font-semibold">Traiteur Géraldine</span>
-        <span class="block text-xs text-muted">Portail métier · prototype</span>
-      </span>
-    </a>
-    {% if role %}
-    <nav class="ml-auto flex flex-wrap items-center gap-2">
-      <a href="{% url 'portail:accueil' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">
-        Mon accueil{% if a_faire %}<span class="badge bg-or text-white">{{ a_faire }}</span>{% endif %}
-      </a>
-      {% if role != "client" and role != "externe" %}
-      <a href="{% url 'portail:commandes' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Commandes</a>
-      <a href="{% url 'portail:modules' %}" class="btn-sec !min-h-[40px] !py-1.5 text-sm">Applications</a>
-      {% endif %}
-      {% if role_libre and not user.is_authenticated %}
-      <form method="post" action="{% url 'portail:choisir_role' %}" class="flex items-center gap-2">
-        {% csrf_token %}
-        <label for="role-select" class="sr-only">Rôle</label>
-        <select id="role-select" name="role" onchange="this.form.submit()" class="min-h-[40px] rounded-xl border border-ligne bg-creme px-2 text-sm font-semibold">
-          {% for key, r in roles.items %}<option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
-          <option value="">— Changer de rôle —</option>
-        </select>
-      </form>
-      {% elif demo and user.is_authenticated %}
-      <form method="post" action="{% url 'portail:connexion_demo' %}" class="flex items-center gap-2">
-        {% csrf_token %}
-        <label for="compte-select" class="sr-only">Compte</label>
-        <select id="compte-select" name="role" onchange="this.form.submit()" class="min-h-[40px] rounded-xl border border-ligne bg-creme px-2 text-sm font-semibold">
-          {% if user.username not in roles_demo %}<option selected disabled>{{ user.username }} · {{ role_info.label }}</option>{% endif %}
-          {% for key, r in roles_demo.items %}<option value="{{ key }}" {% if key == user.username %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
-        </select>
-      </form>
-      {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec !min-h-[40px] !py-1.5 text-sm">Déconnexion</button></form>{% endif %}
-      {% else %}
-      <span class="text-sm"><span class="font-semibold">{{ role_info.label }}</span>{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span>
-      {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec !min-h-[40px] !py-1.5 text-sm">Déconnexion</button></form>{% endif %}
-      {% endif %}
-    </nav>
-    {% endif %}
+<header class="haut">
+  {% if nav %}
+  <form action="{% url 'portail:commandes' %}" method="get" role="search" class="cherche">
+    {% include "portail/_icone.html" with n="loupe" %}<input type="search" name="q" placeholder="Client, référence, événement…" aria-label="Rechercher un dossier">
+  </form>
+  {% else %}
+  <a href="{% url 'portail:accueil' %}" class="marque">{% include "portail/_logo.html" %}<span><b>Traiteur Géraldine</b><small>Portail métier</small></span></a>
+  {% endif %}
+  <div class="compte">
+    {% if role_libre and not user.is_authenticated and role %}
+    <form method="post" action="{% url 'portail:choisir_role' %}">{% csrf_token %}
+      <label for="role-select" class="sr-only">Rôle</label>
+      <select id="role-select" name="role" onchange="this.form.submit()">{% for key, r in roles.items %}<option value="{{ key }}" {% if key == role %}selected{% endif %}>{{ r.label }}</option>{% endfor %}<option value="">— Changer de rôle —</option></select>
+    </form>
+    {% elif demo and user.is_authenticated %}
+    <form method="post" action="{% url 'portail:connexion_demo' %}">{% csrf_token %}
+      <label for="compte-select" class="sr-only">Compte de démo</label>
+      <select id="compte-select" name="role" onchange="this.form.submit()">
+        {% if user.username not in roles_demo %}<option selected disabled>{{ user.username }} · {{ role_info.label }}</option>{% endif %}
+        {% for key, r in roles_demo.items %}<option value="{{ key }}" {% if key == user.username %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
+      </select>
+    </form>
+    {% elif role %}<span><b>{{ role_info.label }}</b>{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span>{% endif %}
+    {% if user.is_authenticated %}<form method="post" action="{% url 'portail:deconnexion' %}">{% csrf_token %}<button class="btn-sec">Quitter</button></form>{% endif %}
   </div>
 </header>
 {% endblock %}
-<main class="mx-auto max-w-6xl px-4 py-6">
+<main id="contenu" class="mx-auto max-w-6xl px-4 py-6">
   {% if messages %}
-  <div class="mb-5 space-y-2">
-    {% for m in messages %}
-    <div class="rounded-xl px-4 py-3 text-sm font-medium {% if m.tags == 'success' %}bg-vertclair text-vert{% elif m.tags == 'error' %}bg-rougeclair text-rouge{% else %}bg-ambreclair text-ambre{% endif %}">{{ m }}</div>
-    {% endfor %}
+  <div class="toasts" role="status">
+    {% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}
   </div>
   {% endif %}
   {% block content %}{% endblock %}
@@ -70,5 +71,11 @@
   Prototype de cours · toutes les données sont fictives (C8) · connecteur ERP : {{ gateway_nom }}
   {% if role and role != "client" and role != "externe" %} · <a href="{% url 'portail:modules' %}" class="underline">applications</a> · <a href="{% url 'portail:journal' %}" class="underline">journal des échanges</a> · <a href="/admin/" class="underline">configuration (admin)</a>{% endif %}
 </footer>
+</div>
+<script>
+  // Un clic = un retour : le bouton montre que l'action est partie (Odoo peut prendre quelques secondes).
+  addEventListener("submit", e => { const b = e.submitter; if (b) setTimeout(() => { b.classList.add("occupe"); b.setAttribute("aria-busy", "true"); }, 0); });
+  addEventListener("pageshow", () => document.querySelectorAll(".occupe").forEach(b => b.classList.remove("occupe")));
+</script>
 </body>
 </html>

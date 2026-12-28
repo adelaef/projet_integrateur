@@ -22,6 +22,7 @@ ROLES = {
             ("Ma production de la semaine", "portail:production"),
             ("Mes achats", "portail:achats"),
             ("Accords à donner", "portail:accords"),
+            ("Ma vue de poche", "portail:poche"),
         ],
     },
     "magasin": {
@@ -30,6 +31,7 @@ ROLES = {
         "actions": [
             ("Matériel à préparer", "portail:materiel"),
             ("Accords à donner", "portail:accords"),
+            ("Ma vue de poche", "portail:poche"),
         ],
     },
     "rh": {
@@ -39,6 +41,7 @@ ROLES = {
             ("Besoins en personnel", "portail:rh_besoins"),
             ("Missions non confirmées", "portail:rh_missions"),
             ("Accords à donner", "portail:accords"),
+            ("Ma vue de poche", "portail:poche"),
         ],
     },
     "evenementiel": {
@@ -47,6 +50,7 @@ ROLES = {
         "actions": [
             ("Mes événements", "portail:commandes"),
             ("Accords à donner", "portail:accords"),
+            ("Ma vue de poche", "portail:poche"),
         ],
     },
     "facturation": {
