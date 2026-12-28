@@ -13,6 +13,7 @@ ROLES = {
             ("Devis à envoyer", "portail:commercial_devis"),
             ("Commandes à confirmer", "portail:commercial_confirmer"),
             ("Modifier une commande", "portail:commandes"),
+            ("Fiches clients", "portail:clients"),
         ],
     },
     "cuisine": {
@@ -55,13 +56,14 @@ ROLES = {
     },
     "facturation": {
         "label": "Facturation",
-        "actions": [("Commandes à facturer", "portail:facturation")],
+        "actions": [("Commandes à facturer", "portail:facturation"), ("Fiches clients", "portail:clients")],
     },
     "direction": {
         "label": "Direction",
         "actions": [
             ("Activité de la semaine", "portail:direction"),
             ("Refus à arbitrer", "portail:arbitrages"),
+            ("Fiches clients", "portail:clients"),
         ],
     },
     "client": {

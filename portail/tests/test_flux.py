@@ -74,6 +74,15 @@ class ScenarioTest(TestCase):
         with self.settings(LIEN_VALIDITE_JOURS=-30):
             self.assertEqual(self.client.get(url).status_code, 410)
 
+    def test_fiche_client(self):
+        self.client.post(reverse("portail:choisir_role"), {"role": "commercial"})
+        r = self.client.post(reverse("portail:client_nouveau"), {"nom": "Client Test (fictif)", "type": "entreprise"})
+        self.assertEqual(r.status_code, 302)
+        self.assertContains(self.client.get(reverse("portail:clients"), {"q": "Client Test"}), "Client Test (fictif)")
+        self.assertContains(self.client.get(r.url), "Nouvelle demande pour ce client")
+        doublon = self.client.post(reverse("portail:client_nouveau"), {"nom": "client test (fictif)", "type": "entreprise"})
+        self.assertContains(doublon, "porte déjà ce nom")
+
     def test_refus_puis_arbitrage(self):
         modif = services.demander_modification(self.mariage, 150, "", par="commercial")
         accords = list(modif.accords.all())

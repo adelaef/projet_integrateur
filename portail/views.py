@@ -12,8 +12,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import modules as catalogue_modules, rules, services
-from .forms import AnnulationForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
-from .models import Accord, Commande, JournalIntegration, Mission, Modification, ModuleChoisi
+from .forms import AnnulationForm, ClientForm, DemandeForm, ModificationForm, RechercheForm, ReportForm
+from .models import Accord, Client, Commande, JournalIntegration, Mission, Modification, ModuleChoisi
 from .roles import ROLES, ROLES_INTERNES, role_courant
 
 ACTIVES = [Commande.CONFIRMEE, Commande.MODIF]
@@ -197,16 +197,57 @@ def _url_odoo(commande):
         return None
 
 
+# --- Fiches clients (module Contacts) -----------------------------------------------------
+
+@role_requis("commercial", "direction", "facturation")
+@module_requis("contacts")
+def clients(request):
+    q = request.GET.get("q", "").strip()
+    qs = Client.objects.annotate(n=Count("commandes")).order_by("nom")
+    if q:
+        qs = qs.filter(Q(nom__icontains=q) | Q(email__icontains=q) | Q(telephone__icontains=q))
+    return render(request, "portail/clients.html", {"clients": qs, "q": q,
+                                                    "peut_modifier": role_courant(request) != "facturation"})
+
+
+@role_requis("commercial", "direction", "facturation")
+@module_requis("contacts")
+def client_fiche(request, pk=None):
+    client = get_object_or_404(Client, pk=pk) if pk else Client()
+    peut_modifier = role_courant(request) != "facturation"
+    if not peut_modifier and (pk is None or request.method == "POST"):
+        messages.warning(request, "La facturation consulte les fiches, sans les modifier.")
+        return redirect("portail:clients")
+    ancien_nom = client.nom if pk else None
+    form = ClientForm(request.POST or None, instance=client)
+    if request.method == "POST" and form.is_valid():
+        client = form.save()
+        try:
+            services.get_gateway().enregistrer_client(client, ancien_nom)
+        except Exception:  # la fiche est gardée dans le portail même si Odoo est arrêté
+            messages.warning(request, "Fiche enregistrée dans le portail, mais Odoo ne répond pas.")
+        else:
+            messages.success(request, f"Fiche de {client.nom} enregistrée.")
+        return redirect("portail:client_fiche", pk=client.pk)
+    # Après une saisie refusée, l'instance porte les valeurs saisies : on relit la fiche enregistrée.
+    fiche = Client.objects.get(pk=pk) if pk else None
+    return render(request, "portail/client_fiche.html", {
+        "fiche": fiche, "form": form, "peut_modifier": peut_modifier,
+        "commandes": fiche.commandes.order_by("-date_evenement") if fiche else []})
+
+
 # --- Commercial ---------------------------------------------------------------------------
 
 @role_requis("commercial")
 def demande_nouvelle(request):
-    form = DemandeForm(request.POST or None)
+    connu = Client.objects.filter(pk=request.GET.get("client") or None).first()
+    initial = {"client_nom": connu.nom, "client_type": connu.type, "client_email": connu.email} if connu else None
+    form = DemandeForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         c = services.enregistrer_demande(form.save(commit=False))
         messages.success(request, f"Demande {c.reference} enregistrée. Le devis est prêt dans Odoo ({c.odoo_ref}).")
         return redirect("portail:commande", pk=c.pk)
-    return render(request, "portail/demande_form.html", {"form": form})
+    return render(request, "portail/demande_form.html", {"form": form, "clients": Client.objects.order_by("nom")})
 
 
 @role_requis("commercial")

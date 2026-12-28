@@ -84,6 +84,16 @@ class OdooGateway(MockGateway):
             "name": client.nom, "email": client.email or False,
             "is_company": client.type != "particulier"})
 
+    def enregistrer_client(self, client, ancien_nom=None):
+        vals = {"name": client.nom, "email": client.email or False, "phone": client.telephone or False,
+                "street": client.adresse or False, "comment": client.notes or False,
+                "is_company": client.type != "particulier"}
+        ids = self.execute("res.partner", "search", [["name", "=", ancien_nom or client.nom]], limit=1)
+        if ids:
+            self.execute("res.partner", "write", ids, vals)
+            return ids[0]
+        return self.execute("res.partner", "create", vals)
+
     def _product_id(self, formule):
         ids = self.execute("product.product", "search", [["name", "=", formule.nom]], limit=1)
         if ids:

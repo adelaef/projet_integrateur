@@ -18,7 +18,7 @@ Vérifier que la solution fait ce que les user stories demandent **et** que des 
 
 ## 2. Niveau 1 : tests automatiques (existants)
 
-49 tests, tous réussis à la dernière exécution (`python manage.py test portail`). Ils tournent sur la passerelle **simulée** (Odoo et Shyfter ne sont pas appelés).
+50 tests, tous réussis à la dernière exécution (`python manage.py test portail`). Ils tournent sur la passerelle **simulée** (Odoo et Shyfter ne sont pas appelés).
 
 | Famille | Nombre | Ce que ça vérifie |
 |---|---|---|
@@ -93,7 +93,7 @@ Le passage en production n'est autorisé que si **tous** les critères suivants 
 
 | # | Critère | Seuil proposé | Statut actuel |
 |---|---|---|---|
-| G1 | Tests automatiques | 100 % réussis | ✅ 49/49 |
+| G1 | Tests automatiques | 100 % réussis | ✅ 50/50 |
 | G2 | Bout en bout avec Odoo (E1 à E8) | 8/8 sans erreur, rejoué sur base propre | ⏳ vérifié à la main, à refaire sur base remise à zéro avant l'oral |
 | G3 | Aucune anomalie bloquante ouverte | 0 anomalie de gravité « bloquante » | ⏳ registre à tenir |
 | G4 | Jeu de rôle | Chaque tâche réussie sans aide par au moins 5 membres sur 6 | ⏳ à faire |

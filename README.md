@@ -27,7 +27,7 @@ Ouvrir http://localhost:8000, choisir un rôle.
 Configuration (règles, formules) : http://localhost:8000/admin (identifiant `admin`, mot de passe `admin-demo`).
 Avant chaque démo : `python manage.py seed_demo --reset`.
 
-Tests : `python manage.py test portail` (49 tests : règles, flux complets, séparation des rôles, recherche, annulation et report).
+Tests : `python manage.py test portail` (50 tests : règles, flux complets, séparation des rôles, recherche, annulation et report).
 
 ## Le scénario de démonstration (flux 4 du dossier)
 

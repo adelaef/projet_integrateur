@@ -5,7 +5,7 @@
   <div>
     <p class="etiquette">{{ c.reference }} · Odoo {% if url_odoo %}<a class="underline" href="{{ url_odoo }}" target="_blank" rel="noopener">{{ c.odoo_ref }} · voir dans Odoo ↗</a>{% else %}{{ c.odoo_ref|default:"—" }}{% endif %} · version {{ c.version }}</p>
     <h1 class="mt-1 text-3xl font-semibold">{{ c.titre }}</h1>
-    <p class="mt-1 text-muted">{{ c.client }} · {{ c.get_type_evenement_display }}</p>
+    <p class="mt-1 text-muted">{% if role == "commercial" or role == "direction" or role == "facturation" %}<a class="underline" href="{% url 'portail:client_fiche' c.client.pk %}">{{ c.client }}</a>{% else %}{{ c.client }}{% endif %} · {{ c.get_type_evenement_display }}</p>
   </div>
   <span class="badge {{ c.statut|couleur_statut }} !text-sm">{{ c.get_statut_display }}</span>
 </div>

@@ -31,13 +31,14 @@ ICONES = {
     "portail:achats": "panier", "portail:accords": "accord", "portail:poche": "mobile", "portail:materiel": "carton",
     "portail:rh_besoins": "equipe", "portail:rh_missions": "message", "portail:facturation": "facture",
     "portail:direction": "graphe", "portail:arbitrages": "balance", "portail:modules": "grille",
-    "portail:journal": "horloge",
+    "portail:journal": "horloge", "portail:clients": "fiche",
 }
 COURTS = {"Ma production de la semaine": "Production", "Nouvelle demande": "Demande", "Devis à envoyer": "Devis",
           "Commandes à confirmer": "Confirmer", "Modifier une commande": "Commandes", "Accords à donner": "Accords",
           "Matériel à préparer": "Matériel", "Besoins en personnel": "Personnel", "Missions non confirmées": "Missions",
           "Activité de la semaine": "Activité", "Refus à arbitrer": "Arbitrages", "Commandes à facturer": "Factures",
-          "Ma vue de poche": "Poche", "Mes événements": "Événements", "Mes achats": "Achats"}
+          "Ma vue de poche": "Poche", "Mes événements": "Événements", "Mes achats": "Achats",
+          "Fiches clients": "Clients"}
 
 
 def compteurs(role):

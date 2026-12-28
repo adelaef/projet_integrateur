@@ -55,6 +55,10 @@ class BaseGateway:
     def changer_date_devis(self, commande, motif):
         raise NotImplementedError
 
+    def enregistrer_client(self, client, ancien_nom=None):
+        """Crée ou met à jour la fiche dans l'ERP. Sans effet avec le connecteur simulé."""
+        return None
+
     def url_commande(self, commande):
         return None
 

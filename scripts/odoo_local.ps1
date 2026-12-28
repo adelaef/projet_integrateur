@@ -23,7 +23,7 @@ Start-Sleep -Seconds 10
 # 3. Base « traiteur » : apps Odoo officielles + modules OCA, sans données de démo Odoo
 docker compose -f docker-compose.odoo.yml exec -T odoo odoo -c /etc/odoo/odoo.conf -d traiteur `
     --db_host db --db_user odoo --db_password odoo --without-demo=all --load-language fr_BE --stop-after-init `
-    -i sale_management,account,l10n_be,account_peppol,mrp,purchase,stock,sale_order_revision,sale_exception,sale_tier_validation,mrp_bom_line_formula_quantity
+    -i contacts,sale_management,account,l10n_be,account_peppol,mrp,purchase,stock,sale_order_revision,sale_exception,sale_tier_validation,mrp_bom_line_formula_quantity
 docker compose -f docker-compose.odoo.yml restart odoo
 Start-Sleep -Seconds 10
 

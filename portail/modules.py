@@ -6,6 +6,7 @@ le connecteur est branché (ERP_GATEWAY=odoo).
 
 # (nom technique, nom affiché, ce que ça fait pour Traiteur Géraldine, où on le voit dans le portail)
 ODOO = [
+    ("contacts", "Contacts", "Les fiches clients : coordonnées, identifiant Peppol, historique.", "Fiches clients"),
     ("sale_management", "Ventes", "Devis, bons de commande, envoi au client, confirmation.", "Nouvelle demande, Devis à envoyer, Confirmer"),
     ("account", "Facturation", "Facture générée depuis la commande, suivi des paiements.", "Facturation"),
     ("l10n_be", "Comptabilité belge", "Plan comptable, TVA et formats belges.", "Facturation"),
@@ -36,13 +37,13 @@ CONSERVE = [
 ]
 
 # Modules que la direction peut activer ou désactiver : l'écran correspondant apparaît ou disparaît du portail.
-OPTIONNELS = {"account": "Facturation", "purchase": "Achats", "stock": "Matériel", "mrp": "Production",
+OPTIONNELS = {"contacts": "Fiches clients", "account": "Facturation", "purchase": "Achats", "stock": "Matériel", "mrp": "Production",
               "shyfter": "Personnel (RH)",
               "poche": "Vue de poche"}
 # Ces modules suivent un autre : ils n'ont pas d'interrupteur à eux.
 SUIT = {"l10n_be": "account", "account_peppol": "account"}
 # Écran du portail -> module dont il dépend.
-ECRANS = {"portail:facturation": "account", "portail:production": "mrp", "portail:achats": "purchase",
+ECRANS = {"portail:clients": "contacts", "portail:facturation": "account", "portail:production": "mrp", "portail:achats": "purchase",
           "portail:materiel": "stock", "portail:rh_besoins": "shyfter", "portail:rh_missions": "shyfter",
           "portail:poche": "poche"}
 
@@ -90,6 +91,7 @@ def catalogue(etats):
 # (technique, nom affiché, fichier d'icône dans portail/static/portail/apps/, écran du portail associé)
 LANCEUR = [
     ("Apps Odoo", [
+        ("contacts", "Contacts", "contacts.svg", "portail:clients"),
         ("sale_management", "Ventes", "sale_management.svg", "portail:commandes"),
         ("account", "Facturation", "account.svg", "portail:facturation"),
         ("purchase", "Achats", "purchase.svg", "portail:achats"),
@@ -116,6 +118,7 @@ PLEIN = {"shyfter"}
 DETAIL = {
     "account": "avec comptabilité belge et Peppol",
     "sale_management": "devis, commandes",
+    "contacts": "fiches clients",
     "stock": "stock, routes à la commande",
     "mrp": "recettes, ordres de fabrication",
     "purchase": "commandes fournisseurs",
@@ -154,6 +157,7 @@ ICONE_ECRAN = {
     "portail:commercial_confirmer": ("sale_management.svg", "Ventes"),
     "portail:commandes": ("sale_management.svg", "Ventes"),
     "portail:facturation": ("account.svg", "Facturation"),
+    "portail:clients": ("contacts.svg", "Contacts"),
     "portail:achats": ("purchase.svg", "Achats"),
     "portail:materiel": ("stock.svg", "Inventaire"),
     "portail:production": ("mrp.svg", "Fabrication"),

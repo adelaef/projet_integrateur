@@ -19,7 +19,7 @@ Notre atout : un prototype codé branché sur un vrai Odoo. Le risque : un dossi
 | 7 | **Modèle de données (ERD)** | Absent du dépôt (à vérifier dans votre dossier) : le schéma | Générer un schéma entité-association (Mermaid) depuis les modèles | `portail/models.py` : Client, Formule, Commande, CommandeVersion, Modification, Accord, Mission, JournalIntegration, ModuleChoisi | **Faible** |
 | 8 | Architecture logicielle (3-tiers) et justification du langage | Fait dans le document d'argumentation (Python/Django, passerelle) ; à reporter dans le dossier | Reprendre le schéma portail → passerelle → Odoo / Shyfter | README « Architecture », `portail/gateway/` | Faible |
 | 9 | **Hébergement et datacenter, architecture réseau** | Absent du dépôt (à vérifier dans votre dossier) | Cloud Odoo ou serveur local : choix et justification ; schéma réseau de l'atelier/cuisine | Grille des risques (piste B, cloud vs placard) | Moyen |
-| 10 | **Plan de tests et critères Go/No-Go** | Seul point signalé « à faire » dans PASSATION (protocole de test) | Plan de tests (fonctionnels, bout en bout, acceptation) + critères Go/No-Go + PV d'acceptation | 49 tests automatiques (`portail/tests/`), scénario du README | Moyen |
+| 10 | **Plan de tests et critères Go/No-Go** | Seul point signalé « à faire » dans PASSATION (protocole de test) | Plan de tests (fonctionnels, bout en bout, acceptation) + critères Go/No-Go + PV d'acceptation | 50 tests automatiques (`portail/tests/`), scénario du README | Moyen |
 | 11 | **RGPD détaillé** (responsable de traitement, sous-traitant, droits, fuite sous 72 h, accès par rôle, journal) | Absent du dépôt (à vérifier dans votre dossier) | Registre des traitements fictifs, rôles/accès (ce que chaque compte voit), durée de conservation | Comptes par rôle, journal des échanges, Shyfter (données de personnel) | **Moyen, sujet sensible** |
 | 12 | Sécurité (mots de passe, accès, sauvegardes, ce qu'Odoo garantit ou non) | Absent du dépôt (à vérifier dans votre dossier) | Tableau « ce que garantit Odoo / ce qui reste à Traiteur Géraldine » | Comptes par rôle et droits (nouvelle connexion) | Faible |
 | 13 | Matrice des risques 5×5 | **Fait** (grille des risques, piste B en premier) | Vérifier qu'elle est dans le dossier final | Document de la grille | — |
@@ -29,7 +29,7 @@ Notre atout : un prototype codé branché sur un vrai Odoo. Le risque : un dossi
 
 ## Ce que vous avez en plus (à mettre en avant)
 
-- Prototype codé, **49 tests**, branché sur un **vrai Odoo 18 + OCA** (révisions, circuit d'accord, règles CGV, recettes à formule).
+- Prototype codé, **50 tests**, branché sur un **vrai Odoo 18 + OCA** (révisions, circuit d'accord, règles CGV, recettes à formule).
 - Parcours de bout en bout joué : modification 120 → 150, accords, arbitrage, version 2, facture, report, annulation.
 - Réponse point par point aux retours du PV n°8 (tableau dans PASSATION §1).
 - Mode démo (comptes en un clic) et choix des modules par la direction.

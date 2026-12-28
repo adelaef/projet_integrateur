@@ -43,6 +43,7 @@ class DemandeForm(StyledMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["client_nom"].widget.attrs["list"] = "clients-connus"
         self.fields["formule"].queryset = Formule.objects.filter(actif=True)
         self.fields["nb_convives"].widget.attrs["min"] = 1
 
@@ -58,6 +59,22 @@ class DemandeForm(StyledMixin, forms.ModelForm):
             defaults={"type": self.cleaned_data["client_type"], "email": self.cleaned_data["client_email"]})
         self.instance.client = client
         return super().save(commit)
+
+
+class ClientForm(StyledMixin, forms.ModelForm):
+    class Meta:
+        model = Client
+        fields = ["nom", "type", "email", "telephone", "adresse", "peppol_id", "notes"]
+        labels = {"nom": "Nom", "type": "Type de client", "email": "E-mail", "telephone": "Téléphone",
+                  "adresse": "Adresse", "peppol_id": "Identifiant Peppol", "notes": "Notes"}
+        widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
+
+    def clean_nom(self):
+        nom = self.cleaned_data["nom"].strip()
+        # Le nom sert de clé avec Odoo : pas de doublon.
+        if Client.objects.filter(nom__iexact=nom).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Une fiche porte déjà ce nom.")
+        return nom
 
 
 class ModificationForm(StyledMixin, forms.Form):

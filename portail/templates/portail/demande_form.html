@@ -1,6 +1,7 @@
 {% extends "portail/base.html" %}
 {% block title %}Nouvelle demande{% endblock %}
 {% block content %}
+<datalist id="clients-connus">{% for cl in clients %}<option value="{{ cl.nom }}">{% endfor %}</datalist>
 <h1 class="text-3xl font-semibold">Nouvelle demande</h1>
 <p class="mt-1 text-muted">Une seule saisie : le devis est créé dans Odoo et les quantités sont calculées automatiquement. Les champs <span class="text-rouge">*</span> sont ceux dont la cuisine et la RH ont besoin.</p>
 <form method="post" class="carte mt-5 grid gap-4 sm:grid-cols-2" novalidate>

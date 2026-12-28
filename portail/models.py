@@ -79,6 +79,8 @@ class Client(models.Model):
     peppol_id = models.CharField(
         max_length=40, blank=True, help_text="Identifiant Peppol (B2B uniquement), ex. 0208:0123456789"
     )
+    adresse = models.CharField(max_length=200, blank=True)
+    notes = models.TextField(blank=True, help_text="Préférences, contact sur place… Pas de donnée sensible.")
 
     def __str__(self):
         return self.nom

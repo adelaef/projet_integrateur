@@ -146,6 +146,13 @@ class Command(BaseCommand):
         if vitrine:
             self._vitrine(cmd, buffet, cocktail)
 
+        for n, fiche in enumerate(Client.objects.order_by("pk"), start=1):
+            fiche.telephone = f"0400 00 00 {n:02d}"
+            fiche.email = fiche.email or "contact@example.org"
+            fiche.adresse = f"Rue de l'Exemple {n}, 5000 Namur (fictif)"
+            fiche.save()
+            services.get_gateway().enregistrer_client(fiche)
+
         self._comptes()
 
         # En ligne (DEBUG=0), le mot de passe admin vient de DJANGO_ADMIN_PASSWORD, jamais d'une valeur connue.
