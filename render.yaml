@@ -4,7 +4,7 @@ services:
     name: portail-traiteur-geraldine
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_demo
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_demo --vitrine
     startCommand: gunicorn config.wsgi
     envVars:
       - key: DJANGO_DEBUG
